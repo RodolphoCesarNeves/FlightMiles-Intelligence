@@ -254,8 +254,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/health') {
     return json(res, 200, { status: 'ok', providerConfigured: Boolean(TOKEN || IGNAV_KEY), providers: { ignav: Boolean(IGNAV_KEY), duffel: Boolean(TOKEN) } });
   }
-  const revalidateMatch = url.pathname.match(/^\\/v1\\/offers\\/(off_[A-Za-z0-9]+)\\/revalidate$/);
-  const bookingMatch = url.pathname.match(/^\\/v1\\/offers\\/ignav_([A-Za-z0-9_-]{12,100})\\/booking-links$/);
+  const revalidateMatch = url.pathname.match(/^\/v1\/offers\/(off_[A-Za-z0-9]+)\/revalidate$/);
+  const bookingMatch = url.pathname.match(/^\/v1\/offers\/ignav_([A-Za-z0-9_-]{12,100})\/booking-links$/);
   if (req.method === 'POST' && bookingMatch) {
     const result = await getIgnavBookingLinks(bookingMatch[1]);
     return json(res, result.status, result.body);
