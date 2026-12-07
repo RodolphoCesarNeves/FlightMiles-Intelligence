@@ -11,7 +11,8 @@ void main() {
           {bool live = true,
           String currency = 'BRL',
           String expiry = '2026-12-07T13:00:00Z',
-          String booking = 'https://airline.example/checkout',\n          num cash = 500.0, num taxes = 80.0}) =>
+          String booking = 'https://airline.example/checkout',
+          num cash = 500.0, num taxes = 80.0}) =>
       {
         'id': 'offer-1',
         'airline': 'LATAM',
