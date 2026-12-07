@@ -26,6 +26,7 @@ class FlightOffer {
     this.taxesIncludedInTotal = false,
     this.source = 'Fonte não informada',
     this.isLive = false,
+    this.evidenceType = 'UNKNOWN',
     this.currency = 'BRL',
     this.fetchedAt,
     this.expiresAt,
@@ -40,6 +41,8 @@ class FlightOffer {
   final bool taxesIncludedInTotal;
   final String fixedProgram, baggage, bookingUrl, hotelName, source;
   final bool isPackage, isLive;
+  /// Nível de evidência: LIVE_BOOKABLE, LIVE_DISCOVERY, RULE_ONLY ou UNKNOWN.
+  final String evidenceType;
   final String currency;
   final DateTime? fetchedAt, expiresAt;
   int get exactCashPerPersonCents => cashPerPersonCents ?? cashPerPerson * 100;
