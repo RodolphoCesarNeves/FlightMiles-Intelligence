@@ -123,7 +123,7 @@ export async function searchDuffel(input, fetchImpl = fetch) {
   if (!TOKEN || !PUBLIC_BASE_URL) return { status: 503, body: { error: 'Serviço de tarifas temporariamente indisponível.' } };
   if (!input.destination) {
     const destinations = (process.env.EXPLORE_DESTINATIONS ||
-      'GRU,REC,BSB,SSA,FOR,NAT,MIA,LIS,SCL,EZE,MVD,LIM,BOG')
+      'GRU,REC,BSB,SSA,SCL,EZE,MVD,LIM,BOG,MIA,LIS,FOR,NAT')
       .split(',').map(code => code.trim().toUpperCase())
       .filter(code => /^[A-Z]{3}$/.test(code) && code !== input.origin)
       .slice(0, 8);
