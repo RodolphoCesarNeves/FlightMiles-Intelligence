@@ -23,6 +23,7 @@ class FlightOffer {
     this.cashPerPersonCents,
     this.taxesPerPersonCents,
     this.groupTotalCents,
+    this.taxesIncludedInTotal = false,
     this.source = 'Fonte não informada',
     this.isLive = false,
     this.currency = 'BRL',
@@ -36,6 +37,7 @@ class FlightOffer {
       fixedMilesPerPerson, hotelNights;
   /// Valores exatos em centavos; quando nulos, derivam dos campos legados.
   final int? cashPerPersonCents, taxesPerPersonCents, groupTotalCents;
+  final bool taxesIncludedInTotal;
   final String fixedProgram, baggage, bookingUrl, hotelName, source;
   final bool isPackage, isLive;
   final String currency;
