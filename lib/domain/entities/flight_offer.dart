@@ -22,6 +22,7 @@ class FlightOffer {
     required this.hotelNights,
     this.cashPerPersonCents,
     this.taxesPerPersonCents,
+    this.groupTotalCents,
     this.source = 'Fonte não informada',
     this.isLive = false,
     this.currency = 'BRL',
@@ -34,15 +35,15 @@ class FlightOffer {
   final int stops, cashPerPerson, taxesPerPerson, milesPerPerson,
       fixedMilesPerPerson, hotelNights;
   /// Valores exatos em centavos; quando nulos, derivam dos campos legados.
-  final int? cashPerPersonCents, taxesPerPersonCents;
+  final int? cashPerPersonCents, taxesPerPersonCents, groupTotalCents;
   final String fixedProgram, baggage, bookingUrl, hotelName, source;
   final bool isPackage, isLive;
   final String currency;
   final DateTime? fetchedAt, expiresAt;
   int get exactCashPerPersonCents => cashPerPersonCents ?? cashPerPerson * 100;
   int get exactTaxesPerPersonCents => taxesPerPersonCents ?? taxesPerPerson * 100;
-  int cashTotal(int pax) => cashPerPerson * pax + taxesPerPerson * pax;
-  int cashTotalCents(int pax) =>
+  int cashTotal(int pax) => (cashTotalCents(pax) / 100).round();
+  int cashTotalCents(int pax) => groupTotalCents ??
       (exactCashPerPersonCents + exactTaxesPerPersonCents) * pax;
   int milesTotal(int pax) => milesPerPerson * pax;
   int fixedTotal(int pax) => fixedMilesPerPerson * pax;
