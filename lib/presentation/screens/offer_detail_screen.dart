@@ -114,6 +114,11 @@ class OfferDetailScreen extends StatelessWidget {
                     ? 'Fonte: ${offer.source}. Cotação recebida de uma integração identificada como dados reais. O preço e a disponibilidade ainda precisam ser revalidados no fornecedor antes da compra.'
                     : 'Fonte: ${offer.source}. Esta oferta é uma simulação local e não representa disponibilidade, preço ou inventário confirmado pela companhia.',
                 style: Theme.of(context).textTheme.bodySmall),
+            if (offer.isLive)
+              Text(offer.evidenceType == 'LIVE_BOOKABLE'
+                  ? 'Evidência: fornecedor disponibilizou um canal de compra.'
+                  : 'Evidência: cotação descoberta; compra e disponibilidade exigem confirmação no site da companhia.',
+                  style: Theme.of(context).textTheme.bodySmall),
             if (offer.isLive && offer.fetchedAt != null) ...[
               const SizedBox(height: 8),
               Text('Consultado em: ${offer.fetchedAt!.toLocal()}',
@@ -133,13 +138,15 @@ class OfferDetailScreen extends StatelessWidget {
           ]),
           const SizedBox(height: 16),
           FilledButton.icon(
-              onPressed: offer.isExpired ? null : () => _open(context),
+              onPressed: offer.isExpired || offer.bookingUrl.isEmpty ? null : () => _open(context),
               icon: const Icon(Icons.open_in_new),
               label: Text(offer.isExpired
                   ? 'Oferta expirada — pesquise novamente'
-                  : offer.isLive
-                      ? 'Revalidar oferta no fornecedor'
-                      : 'Consultar opções de compra'))
+                  : offer.isLive && offer.bookingUrl.isEmpty
+                      ? 'Sem link de compra — pesquise novamente'
+                      : offer.isLive
+                          ? 'Revalidar oferta no fornecedor'
+                          : 'Consultar opções de compra'))
         ]));
   }
 
