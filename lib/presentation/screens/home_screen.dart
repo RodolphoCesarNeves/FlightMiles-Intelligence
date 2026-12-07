@@ -424,6 +424,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _airport(String label, String value, ValueChanged<String> change) =>
       Autocomplete<({String code, String city, String region, String country})>(
+        key: ValueKey('$label-$value'),
+        initialValue: TextEditingValue(
+          text: airports.where((a) => a.code == value).map((a) => '${a.city} – ${a.region} (${a.code})').firstOrNull ?? value,
+        ),
         displayStringForOption: (a) => '${a.city} – ${a.region} (${a.code})',
         optionsBuilder: (text) {
           final query = text.text.trim().toLowerCase();
@@ -436,7 +440,6 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         onSelected: (a) => change(a.code),
         fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
-          if (controller.text.isEmpty) controller.text = value;
           return TextField(
             controller: controller,
             focusNode: focusNode,
