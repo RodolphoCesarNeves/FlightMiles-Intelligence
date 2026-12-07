@@ -39,8 +39,8 @@ function validDate(value) {
 
 function validateSearch(input) {
   if (!input || !/^[A-Z]{3}$/.test(input.origin || '') ||
-      !/^[A-Z]{3}$/.test(input.destination || '') ||
-      input.origin === input.destination) return 'Origem ou destino inválido.';
+      (input.destination && !/^[A-Z]{3}$/.test(input.destination)) ||
+      (input.destination && input.origin === input.destination)) return 'Origem ou destino inválido.';
   if (!Number.isInteger(input.adults) || input.adults < 1 ||
       !Number.isInteger(input.children || 0) || (input.children || 0) < 0 ||
       !Number.isInteger(input.infants || 0) || (input.infants || 0) < 0 ||
@@ -121,6 +121,30 @@ export async function searchDuffel(input, fetchImpl = fetch) {
   const invalid = validateSearch(input);
   if (invalid) return { status: 400, body: { error: invalid } };
   if (!TOKEN || !PUBLIC_BASE_URL) return { status: 503, body: { error: 'Serviço de tarifas temporariamente indisponível.' } };
+  if (!input.destination) {
+    const destinations = (process.env.EXPLORE_DESTINATIONS ||
+      'GRU,REC,BSB,SSA,FOR,NAT,MIA,LIS,SCL,EZE,MVD,LIM,BOG')
+      .split(',').map(code => code.trim().toUpperCase())
+      .filter(code => /^[A-Z]{3}$/.test(code) && code !== input.origin)
+      .slice(0, 8);
+    const offers = [];
+    const failures = [];
+    for (const destination of destinations) {
+      const result = await searchDuffel({ ...input, destination }, fetchImpl);
+      if (result.status === 200) offers.push(...result.body.offers);
+      else failures.push(result.status);
+    }
+    offers.sort((a, b) => Number(a.totalForGroupBrl) - Number(b.totalForGroupBrl));
+    if (offers.length) return { status: 200, body: {
+      source: 'Duffel', fetchedAt: new Date().toISOString(),
+      searchMode: 'explore', destinationsSearched: destinations,
+      partialResults: failures.length > 0, offers,
+    } };
+    return { status: failures.includes(429) ? 429 : 502, body: {
+      error: 'Não encontramos tarifas reais nos destinos consultados. Tente novamente ou informe um destino específico.',
+      source: 'Duffel', destinationsSearched: destinations,
+    } };
+  }
   const slices = [{
     origin: input.origin,
     destination: input.destination,
@@ -166,8 +190,7 @@ export async function searchDuffel(input, fetchImpl = fetch) {
   const offers = (data.offers || [])
     .map(offer => mapOffer(offer, input))
     .filter(Boolean)
-    .sort((a, b) => (a.cashPerPersonBrl + a.taxesPerPersonBrl) -
-                    (b.cashPerPersonBrl + b.taxesPerPersonBrl));
+    .sort((a, b) => Number(a.totalForGroupBrl) - Number(b.totalForGroupBrl));
   return {
     status: 200,
     body: { source: 'Duffel', fetchedAt: new Date().toISOString(), offers },
