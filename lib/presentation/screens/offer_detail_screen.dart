@@ -137,16 +137,36 @@ class OfferDetailScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall)
           ]),
           const SizedBox(height: 16),
-          FilledButton.icon(
-              onPressed: offer.isExpired || offer.bookingUrl.isEmpty ? null : () => _open(context),
-              icon: const Icon(Icons.open_in_new),
+          if (offer.isLive)
+            FilledButton.icon(
+              onPressed: offer.isExpired ? null : () async {
+                try {
+                  final result = await context.read<AppController>().revalidateOffer(offer.id);
+                  if (!context.mounted) return;
+                  final amount = result['totalAmountBrl'];
+                  final expiry = result['expiresAt'];
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    duration: const Duration(seconds: 8),
+                    content: Text('Preço reconsultado: ${brlDecimal((amount as num).toDouble())}. Validade informada: ${expiry ?? 'não informada'}. Confirme novamente antes da emissão.'),
+                  ));
+                } catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(error.toString().replaceFirst('Bad state: ', '')),
+                  ));
+                }
+              },
+              icon: const Icon(Icons.refresh),
               label: Text(offer.isExpired
-                  ? 'Oferta expirada — pesquise novamente'
-                  : offer.isLive && offer.bookingUrl.isEmpty
-                      ? 'Sem link de compra — pesquise novamente'
-                      : offer.isLive
-                          ? 'Revalidar oferta no fornecedor'
-                          : 'Consultar opções de compra'))
+                  ? 'Cotação expirada — pesquise novamente'
+                  : 'Revalidar preço no fornecedor'),
+            ),
+          if (offer.bookingUrl.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: offer.isExpired ? null : () => _open(context),
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Abrir canal de compra'),
+            )
         ]));
   }
 
