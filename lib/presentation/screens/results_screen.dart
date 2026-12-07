@@ -179,7 +179,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                           ?.copyWith(
                                               fontWeight: FontWeight.bold)),
                                   Text(
-                                      '${brl(o.cashPerPerson)} por pessoa + taxas',
+                                      o.taxesIncludedInTotal
+                                          ? 'Média por passageiro · taxas incluídas no total'
+                                          : '${brl(o.cashPerPerson)} por pessoa + taxas',
                                       style:
                                           Theme.of(context).textTheme.bodySmall)
                                 ])),
