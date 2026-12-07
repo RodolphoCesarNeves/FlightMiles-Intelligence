@@ -107,10 +107,14 @@ class BackendTravelDataSource implements TravelDataSource {
     if (j['isLive'] != true || j['currency'] != 'BRL') return null;
     final expiry = DateTime.tryParse('${j['expiresAt'] ?? ''}');
     if (expiry == null || !expiry.isAfter(_clock())) return null;
-    final booking = Uri.tryParse('${j['bookingUrl'] ?? ''}');
-    if (booking == null || booking.scheme != 'https' || booking.host.isEmpty) {
-      return null;
-    }
+    final rawBookingUrl = j['bookingUrl'];
+    final booking = rawBookingUrl is String && rawBookingUrl.isNotEmpty
+        ? Uri.tryParse(rawBookingUrl)
+        : null;
+    if (booking != null &&
+        (booking.scheme != 'https' || booking.host.isEmpty)) return null;
+    final evidenceType = j['evidenceType'] as String? ?? 'LIVE_DISCOVERY';
+    if (!{'LIVE_BOOKABLE', 'LIVE_DISCOVERY'}.contains(evidenceType)) return null;
     int? moneyCents(String key) {
       final value = j[key];
       if (value is num && value.isFinite && value >= 0) {
@@ -172,12 +176,13 @@ class BackendTravelDataSource implements TravelDataSource {
       fixedMilesPerPerson: 0,
       fixedProgram: '',
       baggage: j['baggage'] as String? ?? 'Consulte as condições da companhia',
-      bookingUrl: booking.toString(),
+      bookingUrl: booking?.toString() ?? '',
       isPackage: j['isPackage'] == true,
       hotelName: j['hotelName'] as String? ?? '',
       hotelNights: integer('hotelNights') ?? 0,
       source: source,
       isLive: true,
+      evidenceType: evidenceType,
       currency: 'BRL',
       fetchedAt: fetchedAt,
       expiresAt: expiry,
