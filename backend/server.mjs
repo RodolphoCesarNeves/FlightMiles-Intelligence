@@ -116,6 +116,57 @@ function mapOffer(offer, input) {
   };
 }
 
+
+export async function revalidateDuffelOffer(offerId, fetchImpl = fetch, token = TOKEN) {
+  if (typeof offerId !== 'string' || !/^off_[A-Za-z0-9]+$/.test(offerId)) {
+    return { status: 400, body: { error: 'Identificador de oferta inválido.' } };
+  }
+  if (!token) return { status: 503, body: { error: 'Fornecedor real não configurado no servidor.' } };
+  let response;
+  try {
+    response = await fetchImpl(`https://api.duffel.com/air/offers/${encodeURIComponent(offerId)}`, {
+      method: 'GET',
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: 'application/json',
+        'duffel-version': 'v2',
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    return { status: 502, body: { error: 'Não foi possível revalidar a oferta no fornecedor.' } };
+  }
+  if (response.status === 404 || response.status === 422) {
+    return { status: 410, body: { status: 'STALE', error: 'A oferta não está mais disponível. Faça uma nova pesquisa.' } };
+  }
+  if (!response.ok) {
+    return { status: response.status === 429 ? 429 : 502,
+      body: { error: 'O fornecedor não conseguiu revalidar a oferta agora.' } };
+  }
+  const data = (await response.json())?.data;
+  if (!data || data.live_mode !== true) {
+    return { status: 503, body: { error: 'O fornecedor não confirmou uma oferta em ambiente real.' } };
+  }
+  const expiresAt = data.expires_at;
+  const amount = Number(data.total_amount);
+  if (data.total_currency !== 'BRL' || !Number.isFinite(amount) ||
+      typeof expiresAt !== 'string' || Date.parse(expiresAt) <= Date.now()) {
+    return { status: 410, body: { status: 'STALE', error: 'A oferta expirou ou não possui preço BRL válido. Faça uma nova pesquisa.' } };
+  }
+  return { status: 200, body: {
+    status: 'LIVE_DISCOVERY',
+    evidenceType: 'LIVE_DISCOVERY',
+    source: 'Duffel',
+    offerId: data.id,
+    totalAmountBrl: Number(amount.toFixed(2)),
+    currency: data.total_currency,
+    expiresAt,
+    revalidatedAt: new Date().toISOString(),
+    bookingConfirmed: false,
+    message: 'Preço reconsultado no fornecedor. Isso não garante disponibilidade no momento da emissão.',
+  } };
+}
+
 export async function searchDuffel(input, fetchImpl = fetch) {
   const invalid = validateSearch(input);
   if (invalid) return { status: 400, body: { error: invalid } };
@@ -200,6 +251,11 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/health') {
     return json(res, 200, { status: 'ok', providerConfigured: Boolean(TOKEN) });
+  }
+  const revalidateMatch = url.pathname.match(/^\\/v1\\/offers\\/(off_[A-Za-z0-9]+)\\/revalidate$/);
+  if (req.method === 'POST' && revalidateMatch) {
+    const result = await revalidateDuffelOffer(revalidateMatch[1]);
+    return json(res, result.status, result.body);
   }
   if (req.method !== 'POST' ||
       !['/v1/search/flights', '/v1/search/packages'].includes(url.pathname)) {
