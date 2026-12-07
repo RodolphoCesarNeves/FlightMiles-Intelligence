@@ -97,8 +97,8 @@ class BackendTravelDataSource implements TravelDataSource {
       }
     }
     offers.sort((a, b) => a
-        .cashTotal(search.payingPassengers)
-        .compareTo(b.cashTotal(search.payingPassengers)));
+        .cashTotalCents(search.payingPassengers)
+        .compareTo(b.cashTotalCents(search.payingPassengers)));
     return offers;
   }
 
@@ -129,8 +129,10 @@ class BackendTravelDataSource implements TravelDataSource {
       return v is int && v >= 0 ? v : null;
     }
 
-    final cash = integer('cashPerPersonBrl'),
-        taxes = integer('taxesPerPersonBrl');
+    final cashCents = moneyCents('cashPerPersonBrl'),
+        taxesCents = moneyCents('taxesPerPersonBrl');
+    final cash = cashCents == null ? null : (cashCents / 100).round();
+    final taxes = taxesCents == null ? null : (taxesCents / 100).round();
     final miles = integer('milesPerPerson'), stops = integer('stops');
     final id = j['id'], airline = j['airline'], origin = j['origin'];
     final destination = j['destination'],
@@ -161,6 +163,8 @@ class BackendTravelDataSource implements TravelDataSource {
       stops: stops,
       cashPerPerson: cash,
       taxesPerPerson: taxes,
+      cashPerPersonCents: cashCents,
+      taxesPerPersonCents: taxesCents,
       milesPerPerson: miles,
       fixedMilesPerPerson: 0,
       fixedProgram: '',
