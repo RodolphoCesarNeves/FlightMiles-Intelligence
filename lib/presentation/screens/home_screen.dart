@@ -212,18 +212,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                           child: _airport('Origem', s.origin,
                               (v) => c.update(s.copyWith(origin: v)))),
-                      IconButton.filledTonal(
-                          tooltip: 'Inverter origem e destino',
-                          onPressed: () => c.update(s.copyWith(
-                              origin: s.destination, destination: s.origin)),
-                          icon: const Icon(Icons.swap_horiz)),
+                      if (s.destination.isNotEmpty)
+                        IconButton.filledTonal(
+                            tooltip: 'Inverter origem e destino',
+                            onPressed: () => c.update(s.copyWith(
+                                origin: s.destination, destination: s.origin)),
+                            icon: const Icon(Icons.swap_horiz)),
                       Expanded(
-                          child: _airport('Destino', s.destination,
-                              (v) => c.update(s.copyWith(destination: v))))
+                          child: _airport('Destino (opcional)', s.destination,
+                              (v) => c.update(s.copyWith(destination: v)))),
+                      if (s.destination.isNotEmpty)
+                        IconButton(
+                            tooltip: 'Limpar destino e explorar',
+                            onPressed: () => c.update(s.copyWith(destination: '')),
+                            icon: const Icon(Icons.clear))
                     ]),
                     const SizedBox(height: 8),
                     Text(
-                        'Sugestões: JPA João Pessoa · REC Recife · GRU São Paulo · LIS Lisboa · MAD Madrid',
+                        s.destination.isEmpty
+                            ? 'Deixe o destino vazio para explorar vários destinos e encontrar as menores tarifas reais a partir da origem.'
+                            : 'Sugestões: JPA João Pessoa · REC Recife · GRU São Paulo · LIS Lisboa · MAD Madrid',
                         style: Theme.of(context).textTheme.bodySmall)
                   ])),
               const SizedBox(height: 12),
