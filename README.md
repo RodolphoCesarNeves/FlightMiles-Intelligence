@@ -1,6 +1,6 @@
 # FlightMiles Intelligence
 
-Aplicativo Flutter para pesquisa comparativa de viagens, simulando cotações em dinheiro, milhas e cenários híbridos. Arquitetura em camadas com Presentation, Domain, Data e Core.
+Aplicativo Flutter para pesquisa e comparação de viagens, com integração preparada para tarifas reais via backend seguro. Arquitetura em camadas com Presentation, Domain, Data e Core.
 
 > **Aviso:** o Mock Engine gera dados sintéticos. Preços, disponibilidade, inventário award e referências por distância não são cotações nem tabelas oficiais. Não transfira pontos ou compre com base em simulação.
 
@@ -120,3 +120,25 @@ Não existe nesta versão varredura de sites LATAM, GOL, Azul, Iberia, TAP ou Qa
 - GitHub Actions executa formatação, análise, testes e build Android Release, publicando APK de CI como artefato temporário.
 - O APK local/CI usa assinatura debug para testes. Para distribuição, configurar keystore e assinatura fora do repositório.
 - Compatibilidade da integração real deve ser coberta por testes de contrato com respostas não sensíveis e sandbox oficial; nunca registrar tokens ou dados pessoais nos logs.
+
+
+## Estado da integração real (v1.1.0+5)
+
+- O aplicativo **não usa mais preços simulados por padrão**. Sem backend configurado, informa que a consulta real ainda não está disponível.
+- O motor de demonstração só é ativado explicitamente com `--dart-define=FLIGHTMILES_DEMO_MODE=true` e deve ser identificado como fictício.
+- O cliente `BackendTravelDataSource` chama `POST /v1/search/flights` ou `POST /v1/search/packages`.
+- Ofertas sem confirmação `isLive: true`, moeda BRL, fonte, timestamp, validade futura e URL HTTPS são rejeitadas.
+- Credenciais dos fornecedores nunca devem ser colocadas no APK. Configure somente a URL pública do backend via `FLIGHTMILES_API_BASE_URL`.
+- Contrato e exemplos: [docs/REAL_FARES_BACKEND_CONTRACT.md](docs/REAL_FARES_BACKEND_CONTRACT.md).
+
+### Limitação honesta
+
+Esta versão implementa o cliente e o contrato do backend, mas **ainda não consulta Amadeus/Duffel diretamente**, pois não há conta, credenciais nem backend implantado. Não apresenta cotações fictícias como reais. O inventário de assentos-prêmio e tabelas fixas requer integração autorizada separada; preço pago não prova disponibilidade de resgate.
+
+### Build
+
+```bash
+flutter build apk --release --dart-define=FLIGHTMILES_API_BASE_URL=https://api.seudominio.com
+```
+
+Para demonstração visual, sem valor comercial, use `--dart-define=FLIGHTMILES_DEMO_MODE=true`.
