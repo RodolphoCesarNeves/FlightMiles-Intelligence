@@ -118,7 +118,7 @@ function mapOffer(offer, input) {
 export async function searchDuffel(input, fetchImpl = fetch) {
   const invalid = validateSearch(input);
   if (invalid) return { status: 400, body: { error: invalid } };
-  if (!TOKEN) return { status: 503, body: { error: 'Serviço de tarifas temporariamente indisponível.' } };
+  if (!TOKEN || !PUBLIC_BASE_URL) return { status: 503, body: { error: 'Serviço de tarifas temporariamente indisponível.' } };
   const slices = [{
     origin: input.origin,
     destination: input.destination,
@@ -178,7 +178,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { status: 'ok', providerConfigured: Boolean(TOKEN) });
   }
   if (req.method === 'GET' && url.pathname.startsWith('/v1/offers/')) {
-    res.writeHead(501, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     return res.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>FlightMiles</title><body><h1>Oferta localizada</h1><p>Esta versão apresenta a cotação, mas ainda não realiza emissão ou pagamento. Refaça a pesquisa no aplicativo para confirmar preço e disponibilidade.</p></body></html>');
   }
   if (req.method !== 'POST' ||
