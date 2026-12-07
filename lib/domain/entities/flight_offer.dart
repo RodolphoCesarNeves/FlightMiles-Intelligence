@@ -20,37 +20,32 @@ class FlightOffer {
     required this.isPackage,
     required this.hotelName,
     required this.hotelNights,
+    this.cashPerPersonCents,
+    this.taxesPerPersonCents,
     this.source = 'Fonte não informada',
     this.isLive = false,
     this.currency = 'BRL',
     this.fetchedAt,
     this.expiresAt,
   });
-  final String id,
-      airline,
-      flightNumber,
-      origin,
-      destination,
-      departure,
-      arrival,
-      returnDeparture,
-      returnArrival;
-  final int stops,
-      cashPerPerson,
-      taxesPerPerson,
-      milesPerPerson,
-      fixedMilesPerPerson,
-      hotelNights;
+  final String id, airline, flightNumber, origin, destination, departure,
+      arrival, returnDeparture, returnArrival;
+  /// Campos legados em reais inteiros, mantidos para compatibilidade.
+  final int stops, cashPerPerson, taxesPerPerson, milesPerPerson,
+      fixedMilesPerPerson, hotelNights;
+  /// Valores exatos em centavos; quando nulos, derivam dos campos legados.
+  final int? cashPerPersonCents, taxesPerPersonCents;
   final String fixedProgram, baggage, bookingUrl, hotelName, source;
-  final bool isPackage;
-
-  /// true somente quando uma fonte remota confirmou que a oferta veio de inventário real.
-  final bool isLive;
+  final bool isPackage, isLive;
   final String currency;
   final DateTime? fetchedAt, expiresAt;
-  bool get isExpired =>
-      expiresAt != null && !expiresAt!.isAfter(DateTime.now());
+  int get exactCashPerPersonCents => cashPerPersonCents ?? cashPerPerson * 100;
+  int get exactTaxesPerPersonCents => taxesPerPersonCents ?? taxesPerPerson * 100;
   int cashTotal(int pax) => cashPerPerson * pax + taxesPerPerson * pax;
+  int cashTotalCents(int pax) =>
+      (exactCashPerPersonCents + exactTaxesPerPersonCents) * pax;
   int milesTotal(int pax) => milesPerPerson * pax;
   int fixedTotal(int pax) => fixedMilesPerPerson * pax;
+  bool get isExpired =>
+      expiresAt != null && !expiresAt!.isAfter(DateTime.now());
 }
