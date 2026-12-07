@@ -19,7 +19,7 @@ class AppController extends ChangeNotifier {
       dataMode = 'Consulta via backend';
     } else {
       repository = TravelRepository(UnavailableTravelDataSource());
-      dataMode = 'Integração real não configurada';
+      dataMode = 'Busca online indisponível';
     }
   }
 
