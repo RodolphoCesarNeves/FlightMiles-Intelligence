@@ -28,7 +28,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Text(
-                  '${s.origin} → ${s.destination}  ·  ${s.payingPassengers} passageiros  ·  ${s.dateMode.name == 'wholeYear' ? s.year : s.departure}',
+                  '${s.origin} → ${s.destination.isEmpty ? 'Vários destinos' : s.destination}  ·  ${s.payingPassengers} passageiros  ·  ${s.dateMode.name == 'wholeYear' ? s.year : s.departure}',
                   style: Theme.of(context).textTheme.titleSmall)),
           SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -83,7 +83,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             ? 0x7fffffffffffffff
             : scenario.fixedMilesTotal;
       default:
-        return scenario.cashTotal;
+        return offer.cashTotalCents(passengers);
     }
   }
 
