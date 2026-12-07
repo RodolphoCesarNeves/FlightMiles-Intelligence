@@ -32,7 +32,7 @@ Resposta:
     "id":"provider-offer-id","airline":"LATAM","flightNumber":"LA3000",
     "origin":"JPA","destination":"GRU","departure":"2027-01-10",
     "arrival":"12:00","returnDeparture":"2027-01-17","returnArrival":"18:00",
-    "stops":0,"cashPerPersonBrl":500,"taxesPerPersonBrl":80,
+    "stops":0,"cashPerPersonBrl":500.75,"taxesPerPersonBrl":80.25,
     "milesPerPerson":0,"baggage":"Franquia retornada pelo fornecedor",
     "bookingUrl":"https://checkout-do-fornecedor.example/offer",
     "isPackage":false,"hotelName":"","hotelNights":0,
@@ -41,7 +41,7 @@ Resposta:
 }
 ```
 
-O app rejeita ofertas sem isLive=true, moeda BRL, validade futura ou URL HTTPS. source e fetchedAt são obrigatórios. Valores monetários deste contrato são inteiros em reais; o backend deve arredondar consistentemente. Para checkout, reconsultar/reprecificar pelo ID do fornecedor; preço de busca não garante emissão.
+O app rejeita ofertas sem isLive=true, moeda BRL, validade futura ou URL HTTPS. source e fetchedAt são obrigatórios. Valores monetários deste contrato aceitam números decimais em reais (ou strings numéricas); o app converte para centavos inteiros sem arredondar para reais. Campos inteiros legados permanecem compatíveis. O total exibido deve usar centavos; cenários legados de comparação de milhas ainda operam em reais inteiros e não devem ser usados como total contábil de checkout. Para checkout, reconsultar/reprecificar pelo ID do fornecedor; preço de busca não garante emissão.
 
 ## Adaptadores
 ### Duffel
