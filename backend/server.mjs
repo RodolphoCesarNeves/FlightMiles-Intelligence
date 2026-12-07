@@ -103,6 +103,7 @@ function mapOffer(offer, input) {
     stops,
     cashPerPersonBrl: amount,
     taxesPerPersonBrl: 0,
+    taxesIncludedInTotal: true,
     totalForGroupBrl: Number(Number(offer.total_amount).toFixed(2)),
     milesPerPerson: 0,
     baggage: 'Franquia conforme condições da tarifa do fornecedor',
