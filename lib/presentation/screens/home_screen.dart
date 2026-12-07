@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_controller.dart';
 import '../../domain/entities/travel_search.dart';
@@ -13,19 +14,25 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const airports = [
-    'JPA',
-    'REC',
-    'GRU',
-    'GIG',
-    'BSB',
-    'LIS',
-    'MAD',
-    'MIA',
-    'JFK',
-    'PTY',
-    'LHR',
-    'CDG'
+  static const airports = <({String code, String city, String region, String country})>[
+    (code: 'JPA', city: 'João Pessoa', region: 'Paraíba', country: 'Brasil'),
+    (code: 'REC', city: 'Recife', region: 'Pernambuco', country: 'Brasil'),
+    (code: 'GRU', city: 'São Paulo', region: 'São Paulo', country: 'Brasil'),
+    (code: 'CGH', city: 'São Paulo', region: 'São Paulo', country: 'Brasil'),
+    (code: 'GIG', city: 'Rio de Janeiro', region: 'Rio de Janeiro', country: 'Brasil'),
+    (code: 'SDU', city: 'Rio de Janeiro', region: 'Rio de Janeiro', country: 'Brasil'),
+    (code: 'BSB', city: 'Brasília', region: 'Distrito Federal', country: 'Brasil'),
+    (code: 'SSA', city: 'Salvador', region: 'Bahia', country: 'Brasil'),
+    (code: 'FOR', city: 'Fortaleza', region: 'Ceará', country: 'Brasil'),
+    (code: 'NAT', city: 'Natal', region: 'Rio Grande do Norte', country: 'Brasil'),
+    (code: 'MCZ', city: 'Maceió', region: 'Alagoas', country: 'Brasil'),
+    (code: 'MIA', city: 'Miami', region: 'Flórida', country: 'Estados Unidos'),
+    (code: 'JFK', city: 'Nova York', region: 'Nova York', country: 'Estados Unidos'),
+    (code: 'LIS', city: 'Lisboa', region: 'Lisboa', country: 'Portugal'),
+    (code: 'MAD', city: 'Madri', region: 'Madri', country: 'Espanha'),
+    (code: 'PTY', city: 'Cidade do Panamá', region: 'Panamá', country: 'Panamá'),
+    (code: 'LHR', city: 'Londres', region: 'Inglaterra', country: 'Reino Unido'),
+    (code: 'CDG', city: 'Paris', region: 'Île-de-France', country: 'França'),
   ];
   static const airlines = [
     'LATAM',
@@ -52,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final firstDate = DateTime(today.year, today.month, today.day);
     final d = await showDatePicker(
         context: context,
+        locale: const Locale('pt', 'BR'),
         initialDate: current.isBefore(firstDate) ? firstDate : current,
         firstDate: firstDate,
         lastDate: DateTime(today.year + 6, 12, 31));
@@ -285,29 +293,24 @@ class _HomeScreenState extends State<HomeScreen> {
               SectionCard(
                   title: 'Companhias aéreas',
                   trailing: TextButton(
-                      onPressed: () =>
-                          c.update(s.copyWith(airlines: ['Todas'])),
-                      child: const Text('Todas')),
+                      onPressed: () => c.update(s.copyWith(airlines: s.airlines.length == airlines.length ? <String>[] : List<String>.from(airlines))),
+                      child: Text(s.airlines.length == airlines.length ? 'Limpar seleção' : 'Selecionar todas')),
                   child: Wrap(
                       spacing: 7,
                       runSpacing: 4,
                       children: airlines.map((a) {
-                        final selected = s.airlines.contains('Todas') ||
-                            s.airlines.contains(a);
+                        final selected = s.airlines.contains(a);
                         return FilterChip(
                             label: Text(a),
                             selected: selected,
                             onSelected: (v) {
-                              final next = s.airlines.contains('Todas')
-                                  ? <String>[]
-                                  : List<String>.from(s.airlines);
+                              final next = List<String>.from(s.airlines);
                               if (v) {
                                 next.add(a);
                               } else {
                                 next.remove(a);
                               }
-                              c.update(s.copyWith(
-                                  airlines: next.isEmpty ? ['Todas'] : next));
+                              c.update(s.copyWith(airlines: next));
                             });
                       }).toList())),
               const SizedBox(height: 12),
@@ -321,17 +324,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         onChanged: (v) => c.update(s.copyWith(hasMiles: v))),
                     if (s.hasMiles) ...[
                       TextFormField(
-                          initialValue: s.milesBalance == 0
-                              ? ''
-                              : s.milesBalance.toString(),
+                          key: ValueKey('miles-${s.milesBalance}'),
+                          initialValue: s.milesBalance == 0 ? '' : NumberFormat.decimalPattern('pt_BR').format(s.milesBalance),
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
                               labelText: 'Saldo disponível em pontos/milhas',
-                              hintText: 'Ex.: 45000',
+                              hintText: 'Ex.: 80.000',
                               prefixIcon: Icon(Icons.stars)),
                           onChanged: (v) => c.update(s.copyWith(
-                              milesBalance:
-                                  int.tryParse(v.replaceAll('.', '')) ?? 0))),
+                              milesBalance: int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0))),
                       const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
                           initialValue: s.program,
@@ -368,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                    'Saldo após bônus: ${((s.milesBalance * (100 + s.transferBonus)) / 100).floor()} pontos/milhas',
+                                    'Saldo após bônus: ${NumberFormat.decimalPattern('pt_BR').format(((s.milesBalance * (100 + s.transferBonus)) / 100).floor())} pontos/milhas',
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall))),
@@ -422,32 +423,51 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _airport(String label, String value, ValueChanged<String> change) =>
-      Autocomplete<String>(
-          initialValue: TextEditingValue(text: value),
-          optionsBuilder: (text) => airports
-              .where((a) => a.toLowerCase().contains(text.text.toLowerCase())),
-          onSelected: change,
-          fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
-              TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  onSubmitted: (_) => onSubmitted(),
-                  decoration: InputDecoration(
-                      labelText: label,
-                      hintText: 'Código IATA',
-                      suffixIcon: const Icon(Icons.search))),
-          optionsViewBuilder: (context, onSelected, options) => Align(
-              alignment: Alignment.topLeft,
-              child: Material(
-                  elevation: 4,
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 220),
-                      child: ListView(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          children: options
-                              .map((option) => ListTile(title: Text(option), onTap: () => onSelected(option)))
-                              .toList())))));
+      Autocomplete<({String code, String city, String region, String country})>(
+        displayStringForOption: (a) => '${a.city} – ${a.region} (${a.code})',
+        optionsBuilder: (text) {
+          final query = text.text.trim().toLowerCase();
+          if (query.isEmpty) return const Iterable.empty();
+          return airports.where((a) =>
+              a.code.toLowerCase().contains(query) ||
+              a.city.toLowerCase().contains(query) ||
+              a.region.toLowerCase().contains(query) ||
+              a.country.toLowerCase().contains(query));
+        },
+        onSelected: (a) => change(a.code),
+        fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
+          if (controller.text.isEmpty) controller.text = value;
+          return TextField(
+            controller: controller,
+            focusNode: focusNode,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: label,
+              hintText: 'Cidade, estado ou código do aeroporto',
+              suffixIcon: const Icon(Icons.search),
+            ),
+          );
+        },
+        optionsViewBuilder: (context, onSelected, options) => Align(
+          alignment: Alignment.topLeft,
+          child: Material(
+            elevation: 4,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 260),
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: options.map((a) => ListTile(
+                  title: Text(a.city),
+                  subtitle: Text('${a.region} • ${a.country} • ${a.code}'),
+                  onTap: () => onSelected(a),
+                )).toList(),
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _counter(String label, int value, ValueChanged<int> onChanged,
           {int min = 0}) =>
       Row(children: [
