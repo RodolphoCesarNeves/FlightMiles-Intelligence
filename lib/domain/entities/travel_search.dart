@@ -12,7 +12,7 @@ class TravelSearch {
     this.tripType = TripType.roundTrip,
     this.dateMode = DateMode.specific,
     this.origin = 'JPA',
-    this.destination = 'GRU',
+    this.destination = '',
     this.departure = '2027-03-10',
     this.returnDate = '2027-03-17',
     this.year = 2027,
@@ -44,11 +44,14 @@ class TravelSearch {
   String? validationError({DateTime? today}) {
     final currentDay = today ?? DateTime.now();
     final iataPattern = RegExp(r'^[A-Z]{3}$');
-    if (!iataPattern.hasMatch(origin.trim().toUpperCase()) ||
-        !iataPattern.hasMatch(destination.trim().toUpperCase())) {
-      return 'Informe origem e destino com códigos IATA de 3 letras.';
+    if (!iataPattern.hasMatch(origin.trim().toUpperCase())) {
+      return 'Informe a origem com um código IATA de 3 letras.';
     }
-    if (origin.trim().toUpperCase() == destination.trim().toUpperCase()) {
+    if (destination.trim().isNotEmpty &&
+        !iataPattern.hasMatch(destination.trim().toUpperCase())) {
+      return 'Destino inválido. Escolha uma cidade ou aeroporto sugerido, ou deixe em branco para explorar.';
+    }
+    if (destination.trim().isNotEmpty && origin.trim().toUpperCase() == destination.trim().toUpperCase()) {
       return 'Origem e destino precisam ser diferentes.';
     }
     if (adults < 1 || children < 0 || infants < 0) {
@@ -149,7 +152,7 @@ class TravelSearch {
       tripType: TripType.values.byName(j['tripType'] ?? 'roundTrip'),
       dateMode: DateMode.values.byName(j['dateMode'] ?? 'specific'),
       origin: j['origin'] ?? 'JPA',
-      destination: j['destination'] ?? 'GRU',
+      destination: j['destination'] ?? '',
       departure: j['departure'] ?? '2027-03-10',
       returnDate: j['returnDate'] ?? '2027-03-17',
       year: j['year'] ?? 2027,
