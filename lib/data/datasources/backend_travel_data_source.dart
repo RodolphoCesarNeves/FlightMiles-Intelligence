@@ -167,6 +167,7 @@ class BackendTravelDataSource implements TravelDataSource {
       cashPerPersonCents: cashCents,
       taxesPerPersonCents: taxesCents,
       groupTotalCents: groupTotalCents,
+      taxesIncludedInTotal: j['taxesIncludedInTotal'] == true,
       milesPerPerson: miles,
       fixedMilesPerPerson: 0,
       fixedProgram: '',
