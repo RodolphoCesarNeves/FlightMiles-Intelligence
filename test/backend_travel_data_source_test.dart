@@ -11,7 +11,7 @@ void main() {
           {bool live = true,
           String currency = 'BRL',
           String expiry = '2026-12-07T13:00:00Z',
-          String booking = 'https://airline.example/checkout',
+          String? booking = 'https://airline.example/checkout',
           num cash = 500.0, num taxes = 80.0, num? groupTotal}) =>
       {
         'id': 'offer-1',
@@ -30,7 +30,7 @@ void main() {
         'isLive': live,
         'currency': currency,
         'expiresAt': expiry,
-        'bookingUrl': booking,
+        if (booking != null) 'bookingUrl': booking,
       };
 
   test('envia parâmetros e mapeia somente oferta real válida', () async {
