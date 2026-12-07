@@ -24,6 +24,7 @@ void main() {
         'stops': 0,
         'cashPerPersonBrl': cash,
         'taxesPerPersonBrl': taxes,
+        'taxesIncludedInTotal': true,
         if (groupTotal != null) 'totalForGroupBrl': groupTotal,
         'milesPerPerson': 25000,
         'isLive': live,
@@ -62,6 +63,7 @@ void main() {
     expect(result.single.source, 'Duffel');
     expect(result.single.cashTotal(2), 1160);
     expect(result.single.cashTotalCents(2), 116000);
+    expect(result.single.taxesIncludedInTotal, isTrue);
   });
 
   test('preserva centavos e ordena pelo valor exato do grupo', () async {
