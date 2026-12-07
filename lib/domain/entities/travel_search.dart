@@ -39,6 +39,54 @@ class TravelSearch {
   int get payingPassengers => adults + children;
   int get totalPassengers => adults + children + infants;
 
+  /// Returns a user-facing validation error, or null when this search is valid.
+  /// [today] is injectable so date rules can be tested deterministically.
+  String? validationError({DateTime? today}) {
+    final currentDay = today ?? DateTime.now();
+    final iataPattern = RegExp(r'^[A-Z]{3}$');
+    if (!iataPattern.hasMatch(origin.trim().toUpperCase()) ||
+        !iataPattern.hasMatch(destination.trim().toUpperCase())) {
+      return 'Informe origem e destino com códigos IATA de 3 letras.';
+    }
+    if (origin.trim().toUpperCase() == destination.trim().toUpperCase()) {
+      return 'Origem e destino precisam ser diferentes.';
+    }
+    if (adults < 1 || children < 0 || infants < 0) {
+      return 'Informe ao menos um adulto e quantidades válidas de passageiros.';
+    }
+    if (infants > adults) {
+      return 'Cada bebê de colo precisa viajar acompanhado por um adulto.';
+    }
+    if (totalPassengers > 9) {
+      return 'A busca permite até 9 passageiros por reserva.';
+    }
+    if (dateMode == DateMode.specific) {
+      final outbound = DateTime.tryParse(departure);
+      if (outbound == null ||
+          outbound.toIso8601String().substring(0, 10) != departure) {
+        return 'A data de ida é inválida.';
+      }
+      final startOfToday =
+          DateTime(currentDay.year, currentDay.month, currentDay.day);
+      if (outbound.isBefore(startOfToday)) {
+        return 'A data de ida não pode estar no passado.';
+      }
+      if (tripType == TripType.roundTrip) {
+        final inbound = DateTime.tryParse(returnDate);
+        if (inbound == null ||
+            inbound.toIso8601String().substring(0, 10) != returnDate) {
+          return 'A data de volta é inválida.';
+        }
+        if (inbound.isBefore(outbound)) {
+          return 'A volta não pode ser anterior à ida.';
+        }
+      }
+    } else if (year < currentDay.year || year > currentDay.year + 6) {
+      return 'Escolha um ano entre ${currentDay.year} e ${currentDay.year + 6}.';
+    }
+    return null;
+  }
+
   TravelSearch copyWith(
           {SearchMode? mode,
           TripType? tripType,

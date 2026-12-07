@@ -33,21 +33,15 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> runSearch() async {
-    if (search.payingPassengers < 1) {
-      error = 'Informe pelo menos um adulto ou uma criança.';
-      notifyListeners();
-      return;
-    }
-    if (search.dateMode == DateMode.specific &&
-        search.tripType == TripType.roundTrip &&
-        DateTime.parse(search.returnDate)
-            .isBefore(DateTime.parse(search.departure))) {
-      error = 'A data de volta não pode ser anterior à ida.';
+    final validation = search.validationError();
+    if (validation != null) {
+      error = validation;
       notifyListeners();
       return;
     }
     loading = true;
     error = null;
+    offers = [];
     notifyListeners();
     try {
       offers = await repository.search(search);

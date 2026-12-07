@@ -45,19 +45,27 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
   Future<void> _pickDate(bool departure) async {
     final c = context.read<AppController>();
+    final today = DateTime.now();
     final current = DateTime.tryParse(
             departure ? c.search.departure : c.search.returnDate) ??
-        DateTime.now();
+        today;
+    final firstDate = DateTime(today.year, today.month, today.day);
     final d = await showDatePicker(
         context: context,
-        initialDate: current,
-        firstDate: DateTime(2026),
-        lastDate: DateTime(2032));
+        initialDate: current.isBefore(firstDate) ? firstDate : current,
+        firstDate: firstDate,
+        lastDate: DateTime(today.year + 6, 12, 31));
     if (d != null) {
       final v = d.toIso8601String().substring(0, 10);
-      c.update(departure
-          ? c.search.copyWith(departure: v)
-          : c.search.copyWith(returnDate: v));
+      if (departure &&
+          c.search.tripType == TripType.roundTrip &&
+          (DateTime.tryParse(c.search.returnDate)?.isBefore(d) ?? false)) {
+        c.update(c.search.copyWith(departure: v, returnDate: v));
+      } else {
+        c.update(departure
+            ? c.search.copyWith(departure: v)
+            : c.search.copyWith(returnDate: v));
+      }
     }
   }
 
@@ -180,9 +188,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                           child: _airport('Origem', s.origin,
                               (v) => c.update(s.copyWith(origin: v)))),
-                      const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8),
-                          child: Icon(Icons.swap_horiz)),
+                      IconButton.filledTonal(
+                          tooltip: 'Inverter origem e destino',
+                          onPressed: () => c.update(s.copyWith(
+                              origin: s.destination, destination: s.origin)),
+                          icon: const Icon(Icons.swap_horiz)),
                       Expanded(
                           child: _airport('Destino', s.destination,
                               (v) => c.update(s.copyWith(destination: v))))
@@ -242,7 +252,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               initialValue: s.year,
                               decoration: const InputDecoration(
                                   labelText: 'Ano da viagem'),
-                              items: List.generate(7, (i) => 2026 + i)
+                              items: List.generate(
+                                      7, (i) => DateTime.now().year + i)
                                   .map((y) => DropdownMenuItem(
                                       value: y, child: Text('$y')))
                                   .toList(),
@@ -351,7 +362,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           initialValue: s.cabin,
                           decoration: const InputDecoration(
                               labelText: 'Cabine desejada'),
-                          items: ['Econômica', 'Executiva']
+                          items: ['Econômica', 'Executiva', 'Primeira classe']
                               .map((v) =>
                                   DropdownMenuItem(value: v, child: Text(v)))
                               .toList(),
