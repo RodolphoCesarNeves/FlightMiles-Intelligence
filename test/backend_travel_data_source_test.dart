@@ -22,8 +22,8 @@ void main() {
         'departure': '2027-01-10',
         'arrival': '12:00',
         'stops': 0,
-        'cashPerPersonBrl': 500,
-        'taxesPerPersonBrl': 80,
+        'cashPerPersonBrl': cash,
+        'taxesPerPersonBrl': taxes,
         'milesPerPerson': 25000,
         'isLive': live,
         'currency': currency,
@@ -60,6 +60,34 @@ void main() {
     expect(result.single.isLive, isTrue);
     expect(result.single.source, 'Duffel');
     expect(result.single.cashTotal(2), 1160);
+    expect(result.single.cashTotalCents(2), 116000);
+  });
+
+  test('preserva centavos e ordena pelo valor exato do grupo', () async {
+    final client = MockClient((_) async => http.Response(
+        jsonEncode({
+          'source': 'Duffel',
+          'fetchedAt': now.toIso8601String(),
+          'offers': [
+            offer(cash: 500.75, taxes: 80.25)
+              ..['id'] = 'offer-more-expensive',
+            offer(cash: 500.25, taxes: 80.25)
+              ..['id'] = 'offer-cheaper',
+          ]
+        }),
+        200));
+    final source = BackendTravelDataSource(
+        baseUrl: 'https://api.example.com', client: client, clock: () => now);
+    final result = await source.search(const TravelSearch(
+        origin: 'JPA',
+        destination: 'GRU',
+        tripType: TripType.oneWay,
+        adults: 2));
+    expect(result, hasLength(2));
+    expect(result.first.id, 'offer-cheaper');
+    expect(result.first.exactCashPerPersonCents, 50025);
+    expect(result.first.exactTaxesPerPersonCents, 8025);
+    expect(result.first.cashTotalCents(2), 116100);
   });
 
   test('descarta oferta simulada, expirada, moeda diferente ou link inseguro',
