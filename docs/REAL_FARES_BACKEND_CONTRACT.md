@@ -57,3 +57,35 @@ OAuth client credentials somente no servidor. Implementar Flight Offers Search e
 - Mostrar preço total do grupo, moeda, impostos, bagagem, segmentos, condições e validade.
 - Usar URL/fluxo de checkout correspondente à oferta.
 - Para assentos-prêmio, integrar fonte autorizada específica; API de tarifa paga não confirma resgates.
+
+
+## Serviço backend incluído no repositório
+
+O serviço inicial está em `backend/` e utiliza Node.js 20 ou superior, sem dependências externas:
+- `GET /health`: disponibilidade e indicação booleana de credencial configurada (nunca retorna o segredo).
+- `POST /v1/search/flights`: valida a busca e consulta o endpoint oficial Duffel Offer Requests.
+- `POST /v1/search/packages`: retorna indisponibilidade explícita até existir um fornecedor de hospedagem.
+- `GET /v1/offers/:id`: página informativa; esta versão ainda não cria pedido, não processa pagamento e não emite passagem.
+
+Variáveis obrigatórias no servidor:
+```bash
+PORT=8080
+DUFFEL_ACCESS_TOKEN=<segredo armazenado no provedor de hospedagem>
+PUBLIC_BASE_URL=https://api.seudominio.com
+```
+Não coloque o token em Flutter, APK, repositório, logs ou parâmetros `dart-define`. O endpoint público precisa ser HTTPS. O backend valida origem, destino, datas, quantidade de passageiros, limita requisições e recusa respostas de sandbox. O serviço não retorna tarifas quando falta credencial ou URL pública.
+
+Execução e testes locais:
+```bash
+npm test --prefix backend
+npm start --prefix backend
+```
+
+## Limitações funcionais que permanecem abertas
+
+- O serviço precisa ser hospedado e receber `DUFFEL_ACCESS_TOKEN` e `PUBLIC_BASE_URL` como segredos/configuração do ambiente.
+- O aplicativo precisa receber o endereço de produção do backend no build de distribuição; o usuário final não deve informar URL nem credenciais.
+- O adaptador Duffel pesquisa tarifa paga. Não confirma inventário de resgate por milhas.
+- A pesquisa anual e pacotes com hotel ainda não são suportados por este adaptador.
+- O link de oferta abre uma página informativa; fluxo de revalidação, criação de pedido e emissão ainda não estão implementados. Não anunciar compra/emissão como disponível.
+- A busca real só poderá ser validada ponta a ponta após deploy com credencial de produção autorizada.
