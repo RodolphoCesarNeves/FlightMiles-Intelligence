@@ -426,7 +426,7 @@ class _HomeScreenState extends State<HomeScreen> {
       Autocomplete<({String code, String city, String region, String country})>(
         key: ValueKey('$label-$value'),
         initialValue: TextEditingValue(
-          text: airports.where((a) => a.code == value).map((a) => '${a.city} – ${a.region} (${a.code})').firstOrNull ?? value,
+          text: (() { final a = airports.firstWhere((a) => a.code == value, orElse: () => airports.first); return '${a.city} – ${a.region} (${a.code})'; })(),
         ),
         displayStringForOption: (a) => '${a.city} – ${a.region} (${a.code})',
         optionsBuilder: (text) {
