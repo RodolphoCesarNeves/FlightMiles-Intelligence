@@ -15,7 +15,8 @@ class OfferDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppController>().search;
     final pax = s.payingPassengers;
-    final cash = offer.cashTotal(pax);\n    final exactCash = offer.cashTotalCents(pax) / 100;
+    final cash = offer.cashTotal(pax);
+    final exactCash = offer.cashTotalCents(pax) / 100;
     final calc = MilesCalculator.calculate(
         cashTotal: cash,
         milesPerPerson: offer.milesPerPerson,
