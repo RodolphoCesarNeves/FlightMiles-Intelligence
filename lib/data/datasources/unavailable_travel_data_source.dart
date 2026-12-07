@@ -7,6 +7,6 @@ class UnavailableTravelDataSource implements TravelDataSource {
   @override
   Future<List<FlightOffer>> search(TravelSearch search) async {
     throw StateError(
-        'Consulta de tarifas reais ainda não configurada. O aplicativo não exibirá preços fictícios. Configure o backend FlightMiles com um fornecedor autorizado para habilitar pesquisas reais.');
+        'A busca online de tarifas está temporariamente indisponível. Nenhum preço fictício será exibido. Tente novamente mais tarde.');
   }
 }
