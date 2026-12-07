@@ -36,3 +36,45 @@ test('não permite passageiro bebê sem adulto acompanhante', async () => {
   });
   assert.equal(result.status, 400);
 });
+
+
+test('destino vazio explora destinos e retorna somente ofertas reais do fornecedor', async () => {
+  let calls = 0;
+  const fetchImpl = async (_url, options) => {
+    calls++;
+    const request = JSON.parse(options.body);
+    const destination = request.data.slices[0].destination;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ data: {
+        live_mode: true,
+        offers: [{
+          id: `live-${destination}`,
+          live_mode: true,
+          total_currency: 'BRL',
+          total_amount: destination === 'GRU' ? '850.50' : '990.00',
+          expires_at: new Date(Date.now() + 60_000).toISOString(),
+          slices: [{
+            segments: [{
+              origin: { iata_code: 'JPA' },
+              destination: { iata_code: destination },
+              departing_at: '2027-03-10T10:00:00',
+              arriving_at: '2027-03-10T13:00:00',
+              operating_carrier: { name: 'Companhia real', iata_code: 'ZZ' },
+              operating_carrier_flight_number: 'ZZ100'
+            }]
+          }]
+        }]
+      } })
+    };
+  };
+  const result = await searchDuffel({ ...base, destination: '' }, fetchImpl);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.source, 'Duffel');
+  assert.equal(result.body.searchMode, 'explore');
+  assert.ok(calls > 1);
+  assert.ok(result.body.offers.every(offer => offer.isLive === true));
+  assert.equal(result.body.offers[0].destination, 'GRU');
+  assert.equal(result.body.offers[0].totalForGroupBrl, 850.5);
+});
