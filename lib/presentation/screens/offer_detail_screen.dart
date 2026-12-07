@@ -1,0 +1,150 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:provider/provider.dart';
+import '../../core/app_controller.dart';
+import '../../domain/entities/flight_offer.dart';
+import '../../domain/entities/travel_search.dart';
+import '../../domain/services/fixed_award_engine.dart';
+import '../../domain/services/miles_calculator.dart';
+import '../widgets/common.dart';
+
+class OfferDetailScreen extends StatelessWidget {
+  const OfferDetailScreen({super.key, required this.offer});
+  final FlightOffer offer;
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppController>().search;
+    final pax = s.payingPassengers;
+    final cash = offer.cashTotal(pax);
+    final calc = MilesCalculator.calculate(
+        cashTotal: cash,
+        milesPerPerson: offer.milesPerPerson,
+        fixedMilesPerPerson: offer.fixedMilesPerPerson,
+        passengers: pax,
+        balance: s.hasMiles
+            ? MilesCalculator.applyTransferBonus(
+                s.milesBalance, s.transferBonus)
+            : 0,
+        taxesTotal: offer.taxesPerPerson * pax);
+    final award = FixedAwardEngine().quote(s.origin, s.destination, s.cabin);
+    return Scaffold(
+        appBar: AppBar(title: const Text('Detalhes da oferta')),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(offer.airline,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                            '${offer.flightNumber} · ${offer.origin} → ${offer.destination}'),
+                        const SizedBox(height: 14),
+                        Text('${offer.departure}  ${offer.arrival}'),
+                        if (s.tripType == TripType.roundTrip)
+                          Text(
+                              'Retorno: ${offer.returnDeparture}  ${offer.returnArrival}'),
+                        Text(offer.stops == 0
+                            ? 'Voo direto'
+                            : '${offer.stops} escala(s)'),
+                        Text('Bagagem: ${offer.baggage}'),
+                        if (offer.isPackage)
+                          Text(
+                              'Hospedagem: ${offer.hotelName} · ${offer.hotelNights} noites')
+                      ]))),
+          const SizedBox(height: 12),
+          _section(context, 'Comparativo de pagamento', [
+            _line('Dinheiro · por pessoa',
+                brl(offer.cashPerPerson + offer.taxesPerPerson)),
+            _line('Dinheiro · total do grupo', brl(cash)),
+            _line(
+                'Milhas · total estimado', '${miles(calc.milesTotal)} milhas'),
+            _line('Taxas em dinheiro', brl(offer.taxesPerPerson * pax)),
+            _line(
+                'Custo efetivo por milheiro',
+                calc.effectiveCostPerThousand == null
+                    ? 'Sem milhas utilizadas'
+                    : brlDecimal(calc.effectiveCostPerThousand!)),
+            _line('Dinheiro + milhas',
+                '${miles(calc.milesUsed)} milhas + ${brl(calc.cashPlusMilesCash)}'),
+            if (s.hasMiles)
+              _line('Saldo considerado com bônus',
+                  '${miles(MilesCalculator.applyTransferBonus(s.milesBalance, s.transferBonus))} milhas'),
+            if (s.hasMiles)
+              _line('Saldo após uso estimado',
+                  '${miles(calc.balanceAfter)} milhas'),
+            _line('Passageiros pagantes', '$pax (adultos + crianças)')
+          ]),
+          const SizedBox(height: 12),
+          _section(context, 'Tabela fixa internacional', [
+            _line(
+                'Elegibilidade',
+                award.eligible
+                    ? 'Rota internacional detectada'
+                    : 'Não identificada'),
+            if (award.eligible) ...[
+              _line('Programa de referência', award.program),
+              _line('Cabine', award.cabin),
+              _line('Milhas estimadas',
+                  '${miles(award.miles * pax)} para o grupo'),
+              Text(award.explanation,
+                  style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              ...award.steps.asMap().entries.map((e) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('${e.key + 1}. ${e.value}')))
+            ],
+            if (!award.eligible)
+              const Text(
+                  'A tabela fixa internacional não foi aplicada a esta rota.')
+          ]),
+          const SizedBox(height: 12),
+          _section(context, 'Transparência da oferta', [
+            Text(
+                'Origem dos dados: ${offer.source}. Esta oferta é uma simulação local e não representa disponibilidade, preço ou inventário confirmado pela companhia.',
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Text(
+                'Acesse o buscador da companhia ou agregador para validar preço, bagagem, regras tarifárias e disponibilidade.',
+                style: Theme.of(context).textTheme.bodySmall)
+          ]),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+              onPressed: () => _open(context),
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Consultar opções de compra'))
+        ]));
+  }
+
+  Widget _section(BuildContext c, String title, List<Widget> children) => Card(
+      child: Padding(
+          padding: const EdgeInsets.all(16),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                style: Theme.of(c)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            ...children
+          ])));
+  Widget _line(String label, String value) => Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(children: [
+        Expanded(child: Text(label)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w600))
+      ]));
+  Future<void> _open(BuildContext context) async {
+    final uri = Uri.parse(offer.bookingUrl);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+        context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Não foi possível abrir o endereço de consulta.')));
+    }
+  }
+}
