@@ -71,6 +71,14 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> revalidateOffer(String offerId) async {
+    final source = repository.source;
+    if (source is! BackendTravelDataSource) {
+      throw StateError('Revalidação exige conexão com o backend real.');
+    }
+    return source.revalidate(offerId);
+  }
+
   Future<void> save(String name, bool isDefault) async {
     await store.saveSearch(
         SavedSearch(name: name, search: search, isDefault: isDefault));
