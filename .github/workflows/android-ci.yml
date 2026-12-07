@@ -33,8 +33,6 @@ jobs:
           cache: true
       - name: Flutter doctor
         run: flutter doctor -v
-      - name: Generate Android Gradle wrapper and platform files
-        run: flutter create --platforms=android --project-name flightmiles_intelligence --org com.example .
       - name: Install dependencies
         run: flutter pub get
       - name: Verify formatting
