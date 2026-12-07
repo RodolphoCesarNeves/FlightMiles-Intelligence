@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_controller.dart';
 import '../../domain/entities/travel_search.dart';
@@ -324,9 +325,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         onChanged: (v) => c.update(s.copyWith(hasMiles: v))),
                     if (s.hasMiles) ...[
                       TextFormField(
-                          key: ValueKey('miles-${s.milesBalance}'),
                           initialValue: s.milesBalance == 0 ? '' : NumberFormat.decimalPattern('pt_BR').format(s.milesBalance),
                           keyboardType: TextInputType.number,
+                          inputFormatters: [ThousandsSeparatorInputFormatter()],
                           decoration: const InputDecoration(
                               labelText: 'Saldo disponível em pontos/milhas',
                               hintText: 'Ex.: 80.000',
@@ -483,4 +484,24 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: value < 9 ? () => onChanged(value + 1) : null,
             icon: const Icon(Icons.add_circle_outline))
       ]);
+}
+
+class ThousandsSeparatorInputFormatter extends TextInputFormatter {
+  static final _formatter = NumberFormat.decimalPattern('pt_BR');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return const TextEditingValue(text: '');
+    }
+    final formatted = _formatter.format(int.parse(digits));
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
 }
