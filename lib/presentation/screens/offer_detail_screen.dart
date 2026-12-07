@@ -64,7 +64,11 @@ class OfferDetailScreen extends StatelessWidget {
             _line('Dinheiro · total do grupo', brlDecimal(exactCash)),
             _line(
                 'Milhas · total estimado', '${miles(calc.milesTotal)} milhas'),
-            _line('Taxas em dinheiro', brlDecimal(offer.exactTaxesPerPersonCents * pax / 100)),
+            _line(
+                'Taxas',
+                offer.taxesIncludedInTotal
+                    ? 'Incluídas no total; não discriminadas'
+                    : brlDecimal(offer.exactTaxesPerPersonCents * pax / 100)),
             _line(
                 'Custo efetivo por milheiro',
                 calc.effectiveCostPerThousand == null
