@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/app_controller.dart';
 import 'presentation/screens/home_screen.dart';
 
@@ -19,6 +20,9 @@ class FlightMilesApp extends StatelessWidget {
     const seed = Color(0xFF1769AA);
     return MaterialApp(
         title: 'FlightMiles Intelligence',
+        locale: const Locale('pt', 'BR'),
+        supportedLocales: const [Locale('pt', 'BR')],
+        localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
         debugShowCheckedModeBanner: false,
         themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
         theme: ThemeData(
