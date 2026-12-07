@@ -15,7 +15,7 @@ class OfferDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppController>().search;
     final pax = s.payingPassengers;
-    final cash = offer.cashTotal(pax);
+    final cash = offer.cashTotal(pax);\n    final exactCash = offer.cashTotalCents(pax) / 100;
     final calc = MilesCalculator.calculate(
         cashTotal: cash,
         milesPerPerson: offer.milesPerPerson,
@@ -59,11 +59,11 @@ class OfferDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _section(context, 'Comparativo de pagamento', [
             _line('Dinheiro · por pessoa',
-                brl(offer.cashPerPerson + offer.taxesPerPerson)),
-            _line('Dinheiro · total do grupo', brl(cash)),
+                brlDecimal((offer.exactCashPerPersonCents + offer.exactTaxesPerPersonCents) / 100)),
+            _line('Dinheiro · total do grupo', brlDecimal(exactCash)),
             _line(
                 'Milhas · total estimado', '${miles(calc.milesTotal)} milhas'),
-            _line('Taxas em dinheiro', brl(offer.taxesPerPerson * pax)),
+            _line('Taxas em dinheiro', brlDecimal(offer.exactTaxesPerPersonCents * pax / 100)),
             _line(
                 'Custo efetivo por milheiro',
                 calc.effectiveCostPerThousand == null
