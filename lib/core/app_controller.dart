@@ -1,21 +1,37 @@
 import 'package:material_ui/material_ui.dart';
+import '../data/datasources/backend_travel_data_source.dart';
 import '../data/datasources/local_store.dart';
 import '../data/datasources/mock_travel_data_source.dart';
+import '../data/datasources/unavailable_travel_data_source.dart';
 import '../data/repositories/travel_repository.dart';
 import '../domain/entities/flight_offer.dart';
 import '../domain/entities/travel_search.dart';
 
 class AppController extends ChangeNotifier {
   AppController({LocalStore? store}) : store = store ?? LocalStore() {
-    repository = TravelRepository(MockTravelDataSource());
+    const endpoint = String.fromEnvironment('FLIGHTMILES_API_BASE_URL');
+    const demoMode = bool.fromEnvironment('FLIGHTMILES_DEMO_MODE');
+    if (demoMode) {
+      repository = TravelRepository(MockTravelDataSource());
+      dataMode = 'Demonstração — dados fictícios';
+    } else if (endpoint.isNotEmpty) {
+      repository = TravelRepository(BackendTravelDataSource(baseUrl: endpoint));
+      dataMode = 'Consulta via backend';
+    } else {
+      repository = TravelRepository(UnavailableTravelDataSource());
+      dataMode = 'Integração real não configurada';
+    }
   }
+
   final LocalStore store;
   late final TravelRepository repository;
+  late final String dataMode;
   TravelSearch search = const TravelSearch();
   List<FlightOffer> offers = [];
   List<SavedSearch> saved = [];
   bool loading = false, darkMode = false;
   String? error;
+
   Future<void> initialize() async {
     saved = await store.loadSaved();
     search = await store.loadDefault() ?? search;
@@ -47,7 +63,7 @@ class AppController extends ChangeNotifier {
       offers = await repository.search(search);
       await store.addHistory(search);
     } catch (e) {
-      error = e.toString();
+      error = e.toString().replaceFirst('Bad state: ', '');
       offers = [];
     } finally {
       loading = false;

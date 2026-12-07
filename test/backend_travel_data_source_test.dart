@@ -1,0 +1,105 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:flightmiles_intelligence/data/datasources/backend_travel_data_source.dart';
+import 'package:flightmiles_intelligence/domain/entities/travel_search.dart';
+
+void main() {
+  final now = DateTime.utc(2026, 12, 7, 12);
+  Map<String, dynamic> offer(
+          {bool live = true,
+          String currency = 'BRL',
+          String expiry = '2026-12-07T13:00:00Z',
+          String booking = 'https://airline.example/checkout'}) =>
+      {
+        'id': 'offer-1',
+        'airline': 'LATAM',
+        'flightNumber': 'LA3000',
+        'origin': 'JPA',
+        'destination': 'GRU',
+        'departure': '2027-01-10',
+        'arrival': '12:00',
+        'stops': 0,
+        'cashPerPersonBrl': 500,
+        'taxesPerPersonBrl': 80,
+        'milesPerPerson': 25000,
+        'isLive': live,
+        'currency': currency,
+        'expiresAt': expiry,
+        'bookingUrl': booking,
+      };
+
+  test('envia parâmetros e mapeia somente oferta real válida', () async {
+    late http.Request captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response(
+          jsonEncode({
+            'source': 'Duffel',
+            'fetchedAt': now.toIso8601String(),
+            'offers': [offer()]
+          }),
+          200);
+    });
+    final source = BackendTravelDataSource(
+        baseUrl: 'https://api.example.com', client: client, clock: () => now);
+    final result = await source.search(const TravelSearch(
+        origin: 'JPA',
+        destination: 'GRU',
+        departure: '2027-01-10',
+        tripType: TripType.oneWay,
+        adults: 2));
+    expect(captured.method, 'POST');
+    expect(captured.url.path, '/v1/search/flights');
+    final body = jsonDecode(captured.body) as Map<String, dynamic>;
+    expect(body['adults'], 2);
+    expect(body['returnDate'], isNull);
+    expect(result, hasLength(1));
+    expect(result.single.isLive, isTrue);
+    expect(result.single.source, 'Duffel');
+    expect(result.single.cashTotal(2), 1160);
+  });
+
+  test('descarta oferta simulada, expirada, moeda diferente ou link inseguro',
+      () async {
+    final client = MockClient((_) async => http.Response(
+        jsonEncode({
+          'source': 'Provider',
+          'fetchedAt': now.toIso8601String(),
+          'offers': [
+            offer(live: false),
+            offer(expiry: '2026-12-07T11:59:00Z'),
+            offer(currency: 'USD'),
+            offer(booking: 'http://unsafe.example/'),
+          ]
+        }),
+        200));
+    final source = BackendTravelDataSource(
+        baseUrl: 'https://api.example.com', client: client, clock: () => now);
+    expect(await source.search(const TravelSearch()), isEmpty);
+  });
+
+  test('rejeita resposta sem fonte e timestamp', () async {
+    final client = MockClient((_) async => http.Response(
+        jsonEncode({
+          'offers': [offer()]
+        }),
+        200));
+    final source = BackendTravelDataSource(
+        baseUrl: 'https://api.example.com', client: client, clock: () => now);
+    expect(source.search(const TravelSearch()), throwsFormatException);
+  });
+
+  test('rejeita backend remoto sem HTTPS', () async {
+    final source = BackendTravelDataSource(baseUrl: 'http://api.example.com');
+    expect(source.search(const TravelSearch()), throwsStateError);
+  });
+
+  test('trata rate limit sem mascarar como ausência de voos', () async {
+    final client = MockClient((_) async => http.Response('{}', 429));
+    final source = BackendTravelDataSource(
+        baseUrl: 'https://api.example.com', client: client, clock: () => now);
+    expect(source.search(const TravelSearch()), throwsStateError);
+  });
+}

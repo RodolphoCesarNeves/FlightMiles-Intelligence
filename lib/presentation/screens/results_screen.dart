@@ -35,9 +35,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
                 _tab('Dinheiro', 0),
-                _tab('Milhas', 1),
-                _tab('Dinheiro + milhas', 2),
-                _tab('Tabela fixa', 3)
+                if (offers.any((o) => !o.isLive)) ...[
+                  _tab('Milhas (simulação)', 1),
+                  _tab('Dinheiro + milhas', 2),
+                  _tab('Tabela fixa (referência)', 3),
+                ]
               ])),
           const SizedBox(height: 8),
           Expanded(
@@ -131,6 +133,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                       fontWeight: FontWeight.bold)),
                               Text(
                                   '${o.flightNumber} · ${o.stops == 0 ? 'Direto' : '${o.stops} escala(s)'}',
+                                  style: Theme.of(context).textTheme.bodySmall),
+                              Text(
+                                  o.isLive
+                                      ? 'Fonte: ${o.source} · Cotação real'
+                                      : 'Demonstração: preço fictício',
                                   style: Theme.of(context).textTheme.bodySmall)
                             ])),
                         if (rank <= 3) Chip(label: Text('#$rank'))
