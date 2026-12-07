@@ -111,7 +111,7 @@ class BackendTravelDataSource implements TravelDataSource {
     if (booking == null || booking.scheme != 'https' || booking.host.isEmpty) {
       return null;
     }
-    int? integer(String key) {
+    int? moneyCents(String key) {\n      final value = j[key];\n      if (value is num && value.isFinite && value >= 0) {\n        return (value * 100).round();\n      }\n      if (value is String) {\n        final parsed = num.tryParse(value);\n        if (parsed != null && parsed.isFinite && parsed >= 0) {\n          return (parsed * 100).round();\n        }\n      }\n      return null;\n    }\n    int? integer(String key) {
       final v = j[key];
       return v is int && v >= 0 ? v : null;
     }
