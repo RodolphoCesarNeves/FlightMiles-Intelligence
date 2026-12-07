@@ -90,7 +90,9 @@ class BackendTravelDataSource implements TravelDataSource {
     for (final item in decoded['offers'] as List) {
       if (item is Map<String, dynamic>) {
         final offer = _parseOffer(item, source, fetchedAt);
-        if (offer != null) offers.add(offer);
+        if (offer != null) {
+          offers.add(offer);
+        }
       }
     }
     offers.sort((a, b) => a
