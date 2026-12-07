@@ -12,7 +12,7 @@ void main() {
           String currency = 'BRL',
           String expiry = '2026-12-07T13:00:00Z',
           String booking = 'https://airline.example/checkout',
-          num cash = 500.0, num taxes = 80.0}) =>
+          num cash = 500.0, num taxes = 80.0, num? groupTotal}) =>
       {
         'id': 'offer-1',
         'airline': 'LATAM',
@@ -24,6 +24,7 @@ void main() {
         'stops': 0,
         'cashPerPersonBrl': cash,
         'taxesPerPersonBrl': taxes,
+        if (groupTotal != null) 'totalForGroupBrl': groupTotal,
         'milesPerPerson': 25000,
         'isLive': live,
         'currency': currency,
@@ -88,6 +89,22 @@ void main() {
     expect(result.first.exactCashPerPersonCents, 50025);
     expect(result.first.exactTaxesPerPersonCents, 8025);
     expect(result.first.cashTotalCents(2), 116100);
+  });
+
+  test('usa o total do grupo informado pelo fornecedor sem multiplicar novamente', () async {
+    final client = MockClient((_) async => http.Response(
+        jsonEncode({
+          'source': 'Duffel',
+          'fetchedAt': now.toIso8601String(),
+          'offers': [offer(cash: 600.00, taxes: 0, groupTotal: 1234.56)]
+        }),
+        200));
+    final source = BackendTravelDataSource(
+        baseUrl: 'https://api.example.com', client: client, clock: () => now);
+    final result = await source.search(const TravelSearch(
+        origin: 'JPA', destination: 'GRU', tripType: TripType.oneWay, adults: 2));
+    expect(result.single.cashTotalCents(2), 123456);
+    expect(result.single.cashTotal(2), 1235);
   });
 
   test('descarta oferta simulada, expirada, moeda diferente ou link inseguro',
