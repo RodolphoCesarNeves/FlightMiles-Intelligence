@@ -130,7 +130,8 @@ class BackendTravelDataSource implements TravelDataSource {
     }
 
     final cashCents = moneyCents('cashPerPersonBrl'),
-        taxesCents = moneyCents('taxesPerPersonBrl');
+        taxesCents = moneyCents('taxesPerPersonBrl'),
+        groupTotalCents = moneyCents('totalForGroupBrl');
     final cash = cashCents == null ? null : (cashCents / 100).round();
     final taxes = taxesCents == null ? null : (taxesCents / 100).round();
     final miles = integer('milesPerPerson'), stops = integer('stops');
@@ -165,6 +166,7 @@ class BackendTravelDataSource implements TravelDataSource {
       taxesPerPerson: taxes,
       cashPerPersonCents: cashCents,
       taxesPerPersonCents: taxesCents,
+      groupTotalCents: groupTotalCents,
       milesPerPerson: miles,
       fixedMilesPerPerson: 0,
       fixedProgram: '',
