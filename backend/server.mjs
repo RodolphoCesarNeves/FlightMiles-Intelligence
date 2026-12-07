@@ -68,7 +68,7 @@ function makePassengers(input) {
 }
 
 function mapOffer(offer, input) {
-  if (!offer || offer.live_mode !== true || offer.total_currency !== 'BRL' ||
+  if (!offer || offer.total_currency !== 'BRL' ||
       !Number.isFinite(Number(offer.total_amount)) || !offer.expires_at ||
       Date.parse(offer.expires_at) <= Date.now()) return null;
   const slices = offer.slices || [];
