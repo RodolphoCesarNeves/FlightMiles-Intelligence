@@ -105,18 +105,36 @@ class OfferDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _section(context, 'Transparência da oferta', [
             Text(
-                'Origem dos dados: ${offer.source}. Esta oferta é uma simulação local e não representa disponibilidade, preço ou inventário confirmado pela companhia.',
+                offer.isLive
+                    ? 'Fonte: ${offer.source}. Cotação recebida de uma integração identificada como dados reais. O preço e a disponibilidade ainda precisam ser revalidados no fornecedor antes da compra.'
+                    : 'Fonte: ${offer.source}. Esta oferta é uma simulação local e não representa disponibilidade, preço ou inventário confirmado pela companhia.',
                 style: Theme.of(context).textTheme.bodySmall),
+            if (offer.isLive && offer.fetchedAt != null) ...[
+              const SizedBox(height: 8),
+              Text('Consultado em: ${offer.fetchedAt!.toLocal()}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+            if (offer.isLive && offer.expiresAt != null) ...[
+              const SizedBox(height: 8),
+              Text('Validade informada: ${offer.expiresAt!.toLocal()}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
             const SizedBox(height: 8),
             Text(
-                'Acesse o buscador da companhia ou agregador para validar preço, bagagem, regras tarifárias e disponibilidade.',
+                offer.isLive
+                    ? 'Confirme o valor final, impostos, bagagem e regras tarifárias no fornecedor. Uma cotação não garante emissão.'
+                    : 'Use o endereço apenas para consultar opções externas; valide preço, bagagem, regras tarifárias e disponibilidade.',
                 style: Theme.of(context).textTheme.bodySmall)
           ]),
           const SizedBox(height: 16),
           FilledButton.icon(
-              onPressed: () => _open(context),
+              onPressed: offer.isExpired ? null : () => _open(context),
               icon: const Icon(Icons.open_in_new),
-              label: const Text('Consultar opções de compra'))
+              label: Text(offer.isExpired
+                  ? 'Oferta expirada — pesquise novamente'
+                  : offer.isLive
+                      ? 'Revalidar oferta no fornecedor'
+                      : 'Consultar opções de compra'))
         ]));
   }
 
