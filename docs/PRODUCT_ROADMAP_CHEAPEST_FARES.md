@@ -8,7 +8,7 @@ Os valores que aparecem no infográfico (por exemplo, Argentina R$ 220 e Chile R
 
 ## 2. Fluxo de experiência inspirado no infográfico
 
-1. **Entrada rápida:** origem, destino ou "qualquer destino"; ida/volta ou somente ida; datas flexíveis; passageiros por idade; cabine; bagagem; orçamento.
+1. **Entrada rápida:** origem obrigatória; destino opcional (em branco significa explorar vários destinos); ida/volta ou somente ida; datas flexíveis; passageiros por idade; cabine; bagagem; orçamento.
 2. **Explorar destinos:** mapa/lista com países, cidades e aeroportos que podem ser alcançados a partir da origem. Cada marcador deve vir de uma cotação consultada, com data, moeda, total, fonte e validade.
 3. **Calendário de preços:** menor tarifa por dia de partida e duração da viagem, com opção de ida/volta. Tocar em um dia abre as cotações daquele itinerário.
 4. **Resultados comparáveis:** melhor preço, melhor equilíbrio (preço/duração/conexões), menor duração e menor número de escalas. Mostrar total do grupo e detalhamento por passageiro.
@@ -38,7 +38,7 @@ Os valores que aparecem no infográfico (por exemplo, Argentina R$ 220 e Chile R
 - Exibir dias sem cotação como "sem resultado", nunca interpolar ou inventar preço.
 
 ### P1 — explorar mapa e destinos
-- Modo "Qualquer destino" e filtros por continente, país, região, orçamento, duração de voo, escalas, cabine e mês.
+- Destino opcional: quando vazio, pesquisar destinos candidatos com consultas reais ao fornecedor; nunca gerar valores estimados. Modo "Qualquer destino" e filtros por continente, país, região, orçamento, duração de voo, escalas, cabine e mês.
 - Agrupar aeroportos por cidade e permitir aeroportos alternativos: por exemplo, Buenos Aires EZE/AEP; Santiago SCL; Recife REC como alternativa de embarque para quem parte da Paraíba.
 - Considerar custo e tempo de deslocamento terrestre até aeroporto alternativo; não chamar um voo de mais barato se o acesso terrestre eliminar a economia.
 - Mapa com agrupamento de marcadores, filtros e painel de resultados; acessibilidade equivalente em lista.
@@ -91,7 +91,7 @@ O Google Flights pode ser uma referência de experiência e um destino de navega
 
 ## 6. Riscos e defeitos identificados na base atual
 
-- O app possui origem/destino, datas específicas/ano inteiro, passageiros, companhias, cabine, milhas e modo pacote, mas o adaptador backend atual rejeita pesquisa anual e o backend responde indisponível para pacotes.
+- O app possui origem obrigatória e destino opcional (explorar destinos), datas específicas/ano inteiro, passageiros, companhias, cabine, milhas e modo pacote, mas o adaptador backend atual rejeita pesquisa anual e o backend responde indisponível para pacotes.
 - A lista de aeroportos da tela inicial é pequena e fixa; falta busca de aeroporto/cidade com catálogo abrangente e agrupamento por cidade.
 - O payload do app envia companhias selecionadas, mas o backend inicial ainda não aplica esse filtro.
 - O backend inicial transforma total do fornecedor em valor por passageiro dividindo por adultos + crianças, e define taxas como zero. Isso pode distorcer o total individual/familiar, especialmente com bebê de colo ou impostos discriminados. Corrigir antes de usar em produção.
