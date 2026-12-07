@@ -1,8 +1,10 @@
 import http from 'node:http';
+import { searchIgnav, getIgnavBookingLinks } from './ignav.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const DUFFEL_API = 'https://api.duffel.com/air/offer_requests';
 const TOKEN = process.env.DUFFEL_ACCESS_TOKEN || '';
+const IGNAV_KEY = process.env.IGNAV_API_KEY || '';
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 30;
 const clients = new Map();
@@ -250,9 +252,14 @@ export async function searchDuffel(input, fetchImpl = fetch) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/health') {
-    return json(res, 200, { status: 'ok', providerConfigured: Boolean(TOKEN) });
+    return json(res, 200, { status: 'ok', providerConfigured: Boolean(TOKEN || IGNAV_KEY), providers: { ignav: Boolean(IGNAV_KEY), duffel: Boolean(TOKEN) } });
   }
   const revalidateMatch = url.pathname.match(/^\\/v1\\/offers\\/(off_[A-Za-z0-9]+)\\/revalidate$/);
+  const bookingMatch = url.pathname.match(/^\\/v1\\/offers\\/ignav_([A-Za-z0-9_-]{12,100})\\/booking-links$/);
+  if (req.method === 'POST' && bookingMatch) {
+    const result = await getIgnavBookingLinks(bookingMatch[1]);
+    return json(res, result.status, result.body);
+  }
   if (req.method === 'POST' && revalidateMatch) {
     const result = await revalidateDuffelOffer(revalidateMatch[1]);
     return json(res, result.status, result.body);
@@ -272,8 +279,23 @@ const server = http.createServer(async (req, res) => {
   clients.set(ip, recent);
   try {
     const input = await readBody(req);
-    const result = await searchDuffel(input);
-    return json(res, result.status, result.body);
+    // Ignav is the preferred provider when configured. Duffel remains an optional fallback.
+    if (IGNAV_KEY && input.destination) {
+      const primary = await searchIgnav(input);
+      if (primary.status === 200 && primary.body.offers.length > 0) {
+        return json(res, primary.status, primary.body);
+      }
+      if (!TOKEN) return json(res, primary.status, primary.body);
+    }
+    const fallback = await searchDuffel(input);
+    if (fallback.status === 200 && fallback.body.offers.length > 0) {
+      return json(res, fallback.status, fallback.body);
+    }
+    if (IGNAV_KEY && !TOKEN) {
+      const primary = await searchIgnav(input);
+      return json(res, primary.status, primary.body);
+    }
+    return json(res, fallback.status, fallback.body);
   } catch (error) {
     return json(res, error.message === 'BODY_TOO_LARGE' ? 413 : 400,
       { error: error.message === 'BODY_TOO_LARGE' ? 'Requisição muito grande.' : 'JSON inválido.' });
