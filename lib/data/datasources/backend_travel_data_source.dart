@@ -69,9 +69,10 @@ class BackendTravelDataSource implements TravelDataSource {
       throw StateError(
           'O serviço recusou a autenticação. Verifique a configuração do backend.');
     }
-    if (response.statusCode == 429)
+    if (response.statusCode == 429) {
       throw StateError(
           'Limite de consultas atingido. Aguarde antes de pesquisar novamente.');
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError(
           'Serviço de tarifas indisponível (HTTP ${response.statusCode}).');
@@ -107,8 +108,9 @@ class BackendTravelDataSource implements TravelDataSource {
     final expiry = DateTime.tryParse('${j['expiresAt'] ?? ''}');
     if (expiry == null || !expiry.isAfter(_clock())) return null;
     final booking = Uri.tryParse('${j['bookingUrl'] ?? ''}');
-    if (booking == null || booking.scheme != 'https' || booking.host.isEmpty)
+    if (booking == null || booking.scheme != 'https' || booking.host.isEmpty) {
       return null;
+    }
     int? integer(String key) {
       final v = j[key];
       return v is int && v >= 0 ? v : null;
@@ -130,7 +132,9 @@ class BackendTravelDataSource implements TravelDataSource {
         origin is! String ||
         destination is! String ||
         departure is! String ||
-        arrival is! String) return null;
+        arrival is! String) {
+      return null;
+    }
     return FlightOffer(
       id: id,
       airline: airline,
