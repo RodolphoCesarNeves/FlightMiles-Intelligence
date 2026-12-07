@@ -145,11 +145,20 @@ class _HomeScreenState extends State<HomeScreen> {
               Text('Compare tarifas, milhas e oportunidades de tabela fixa.',
                   style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: 8),
-              Card(color: Theme.of(context).colorScheme.secondaryContainer,
-                child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
-                  Icon(c.dataMode.startsWith('Consulta') ? Icons.cloud_done : Icons.info_outline),
-                  const SizedBox(width: 10), Expanded(child: Text(c.dataMode, style: const TextStyle(fontWeight: FontWeight.w600))),
-                ]))),
+              Card(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(children: [
+                        Icon(c.dataMode.startsWith('Consulta')
+                            ? Icons.cloud_done
+                            : Icons.info_outline),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text(c.dataMode,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600))),
+                      ]))),
               const SizedBox(height: 18),
               SectionCard(
                   title: 'O que você quer pesquisar?',

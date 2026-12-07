@@ -134,7 +134,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
                               Text(
                                   '${o.flightNumber} · ${o.stops == 0 ? 'Direto' : '${o.stops} escala(s)'}',
                                   style: Theme.of(context).textTheme.bodySmall),
-                              Text(o.isLive ? 'Fonte: ${o.source} · Cotação real' : 'Demonstração: preço fictício', style: Theme.of(context).textTheme.bodySmall)
+                              Text(
+                                  o.isLive
+                                      ? 'Fonte: ${o.source} · Cotação real'
+                                      : 'Demonstração: preço fictício',
+                                  style: Theme.of(context).textTheme.bodySmall)
                             ])),
                         if (rank <= 3) Chip(label: Text('#$rank'))
                       ]),

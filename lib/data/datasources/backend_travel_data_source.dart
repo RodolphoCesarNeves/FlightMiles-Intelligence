@@ -6,8 +6,10 @@ import 'travel_data_source.dart';
 
 /// Cliente do backend. Tokens e credenciais dos fornecedores permanecem no servidor.
 class BackendTravelDataSource implements TravelDataSource {
-  BackendTravelDataSource({required this.baseUrl, http.Client? client, DateTime Function()? clock})
-      : _client = client ?? http.Client(), _clock = clock ?? DateTime.now;
+  BackendTravelDataSource(
+      {required this.baseUrl, http.Client? client, DateTime Function()? clock})
+      : _client = client ?? http.Client(),
+        _clock = clock ?? DateTime.now;
   final String baseUrl;
   final http.Client _client;
   final DateTime Function() _clock;
@@ -15,41 +17,69 @@ class BackendTravelDataSource implements TravelDataSource {
   @override
   Future<List<FlightOffer>> search(TravelSearch search) async {
     final base = Uri.tryParse(baseUrl);
-    if (base == null || !base.hasScheme || base.host.isEmpty || !{'https', 'http'}.contains(base.scheme)) {
+    if (base == null ||
+        !base.hasScheme ||
+        base.host.isEmpty ||
+        !{'https', 'http'}.contains(base.scheme)) {
       throw StateError('Endereço do serviço de pesquisa inválido.');
     }
-    if (base.scheme != 'https' && base.host != 'localhost' && base.host != '10.0.2.2') {
+    if (base.scheme != 'https' &&
+        base.host != 'localhost' &&
+        base.host != '10.0.2.2') {
       throw StateError('O serviço remoto precisa utilizar HTTPS.');
     }
-    final path = search.mode == SearchMode.package ? '/v1/search/packages' : '/v1/search/flights';
-    final uri = base.replace(path: '${base.path.replaceFirst(RegExp(r'/$'), '')}$path', query: null, fragment: null);
+    final path = search.mode == SearchMode.package
+        ? '/v1/search/packages'
+        : '/v1/search/flights';
+    final uri = base.replace(
+        path: '${base.path.replaceFirst(RegExp(r'/$'), '')}$path',
+        query: null,
+        fragment: null);
     final payload = <String, dynamic>{
-      'origin': search.origin, 'destination': search.destination,
-      'tripType': search.tripType.name, 'dateMode': search.dateMode.name,
+      'origin': search.origin,
+      'destination': search.destination,
+      'tripType': search.tripType.name,
+      'dateMode': search.dateMode.name,
       'departureDate': search.departure,
-      'returnDate': search.tripType == TripType.roundTrip ? search.returnDate : null,
+      'returnDate':
+          search.tripType == TripType.roundTrip ? search.returnDate : null,
       'year': search.dateMode == DateMode.wholeYear ? search.year : null,
-      'adults': search.adults, 'children': search.children, 'infants': search.infants,
-      'airlines': search.airlines, 'cabin': search.cabin, 'currency': 'BRL',
+      'adults': search.adults,
+      'children': search.children,
+      'infants': search.infants,
+      'airlines': search.airlines,
+      'cabin': search.cabin,
+      'currency': 'BRL',
     };
     late http.Response response;
     try {
-      response = await _client.post(uri, headers: const {
-        'Accept': 'application/json', 'Content-Type': 'application/json',
-      }, body: jsonEncode(payload)).timeout(const Duration(seconds: 30));
+      response = await _client
+          .post(uri,
+              headers: const {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode(payload))
+          .timeout(const Duration(seconds: 30));
     } catch (_) {
-      throw StateError('Não foi possível consultar o serviço de tarifas. Verifique a conexão e tente novamente.');
+      throw StateError(
+          'Não foi possível consultar o serviço de tarifas. Verifique a conexão e tente novamente.');
     }
     if (response.statusCode == 401 || response.statusCode == 403) {
-      throw StateError('O serviço recusou a autenticação. Verifique a configuração do backend.');
+      throw StateError(
+          'O serviço recusou a autenticação. Verifique a configuração do backend.');
     }
-    if (response.statusCode == 429) throw StateError('Limite de consultas atingido. Aguarde antes de pesquisar novamente.');
+    if (response.statusCode == 429)
+      throw StateError(
+          'Limite de consultas atingido. Aguarde antes de pesquisar novamente.');
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError('Serviço de tarifas indisponível (HTTP ${response.statusCode}).');
+      throw StateError(
+          'Serviço de tarifas indisponível (HTTP ${response.statusCode}).');
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! Map<String, dynamic> || decoded['offers'] is! List) {
-      throw const FormatException('Resposta do serviço fora do contrato esperado.');
+      throw const FormatException(
+          'Resposta do serviço fora do contrato esperado.');
     }
     final source = decoded['source'];
     final fetchedAt = DateTime.tryParse('${decoded['fetchedAt'] ?? ''}');
@@ -63,38 +93,68 @@ class BackendTravelDataSource implements TravelDataSource {
         if (offer != null) offers.add(offer);
       }
     }
-    offers.sort((a, b) => a.cashTotal(search.payingPassengers).compareTo(b.cashTotal(search.payingPassengers)));
+    offers.sort((a, b) => a
+        .cashTotal(search.payingPassengers)
+        .compareTo(b.cashTotal(search.payingPassengers)));
     return offers;
   }
 
-  FlightOffer? _parseOffer(Map<String, dynamic> j, String source, DateTime fetchedAt) {
+  FlightOffer? _parseOffer(
+      Map<String, dynamic> j, String source, DateTime fetchedAt) {
     if (j['isLive'] != true || j['currency'] != 'BRL') return null;
     final expiry = DateTime.tryParse('${j['expiresAt'] ?? ''}');
     if (expiry == null || !expiry.isAfter(_clock())) return null;
     final booking = Uri.tryParse('${j['bookingUrl'] ?? ''}');
-    if (booking == null || booking.scheme != 'https' || booking.host.isEmpty) return null;
+    if (booking == null || booking.scheme != 'https' || booking.host.isEmpty)
+      return null;
     int? integer(String key) {
       final v = j[key];
       return v is int && v >= 0 ? v : null;
     }
-    final cash = integer('cashPerPersonBrl'), taxes = integer('taxesPerPersonBrl');
+
+    final cash = integer('cashPerPersonBrl'),
+        taxes = integer('taxesPerPersonBrl');
     final miles = integer('milesPerPerson'), stops = integer('stops');
     final id = j['id'], airline = j['airline'], origin = j['origin'];
-    final destination = j['destination'], departure = j['departure'], arrival = j['arrival'];
-    if (cash == null || taxes == null || miles == null || stops == null ||
-        id is! String || airline is! String || origin is! String ||
-        destination is! String || departure is! String || arrival is! String) return null;
+    final destination = j['destination'],
+        departure = j['departure'],
+        arrival = j['arrival'];
+    if (cash == null ||
+        taxes == null ||
+        miles == null ||
+        stops == null ||
+        id is! String ||
+        airline is! String ||
+        origin is! String ||
+        destination is! String ||
+        departure is! String ||
+        arrival is! String) return null;
     return FlightOffer(
-      id: id, airline: airline, flightNumber: j['flightNumber'] as String? ?? '',
-      origin: origin, destination: destination, departure: departure, arrival: arrival,
+      id: id,
+      airline: airline,
+      flightNumber: j['flightNumber'] as String? ?? '',
+      origin: origin,
+      destination: destination,
+      departure: departure,
+      arrival: arrival,
       returnDeparture: j['returnDeparture'] as String? ?? departure,
-      returnArrival: j['returnArrival'] as String? ?? arrival, stops: stops,
-      cashPerPerson: cash, taxesPerPerson: taxes, milesPerPerson: miles,
-      fixedMilesPerPerson: 0, fixedProgram: '',
+      returnArrival: j['returnArrival'] as String? ?? arrival,
+      stops: stops,
+      cashPerPerson: cash,
+      taxesPerPerson: taxes,
+      milesPerPerson: miles,
+      fixedMilesPerPerson: 0,
+      fixedProgram: '',
       baggage: j['baggage'] as String? ?? 'Consulte as condições da companhia',
-      bookingUrl: booking.toString(), isPackage: j['isPackage'] == true,
-      hotelName: j['hotelName'] as String? ?? '', hotelNights: integer('hotelNights') ?? 0,
-      source: source, isLive: true, currency: 'BRL', fetchedAt: fetchedAt, expiresAt: expiry,
+      bookingUrl: booking.toString(),
+      isPackage: j['isPackage'] == true,
+      hotelName: j['hotelName'] as String? ?? '',
+      hotelNights: integer('hotelNights') ?? 0,
+      source: source,
+      isLive: true,
+      currency: 'BRL',
+      fetchedAt: fetchedAt,
+      expiresAt: expiry,
     );
   }
 }
