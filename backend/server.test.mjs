@@ -69,7 +69,7 @@ test('destino vazio explora destinos e retorna somente ofertas reais do forneced
       } })
     };
   };
-  const result = await searchDuffel({ ...base, destination: '' }, fetchImpl);
+  const result = await searchDuffel({ ...base, destination: '' }, fetchImpl, 'test-live-token');
   assert.equal(result.status, 200);
   assert.equal(result.body.source, 'Duffel');
   assert.equal(result.body.searchMode, 'explore');
