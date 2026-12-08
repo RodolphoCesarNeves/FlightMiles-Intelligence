@@ -79,6 +79,14 @@ class AppController extends ChangeNotifier {
     return source.revalidate(offerId);
   }
 
+  Future<Map<String, dynamic>> getBookingLinks(String offerId) async {
+    final source = repository.source;
+    if (source is! BackendTravelDataSource) {
+      throw StateError('Links de compra exigem conexão com o backend real.');
+    }
+    return source.getBookingLinks(offerId);
+  }
+
   Future<void> save(String name, bool isDefault) async {
     await store.saveSearch(
         SavedSearch(name: name, search: search, isDefault: isDefault));
