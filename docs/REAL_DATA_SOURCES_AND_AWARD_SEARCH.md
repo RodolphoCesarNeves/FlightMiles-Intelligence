@@ -86,3 +86,53 @@ Se não houver fonte oficial atualizada, a tabela fica marcada como não verific
 ## Observação de escopo
 
 Pesquisa na web permite consultar informações publicadas e descobrir ofertas, mas não fornece acesso universal ao inventário privado, ao checkout autenticado ou ao sistema de emissão de cada companhia. Quando uma companhia/programa não expõe esses dados publicamente, a aplicação deve declarar a limitação em vez de contorná-la ou fabricar um resultado.
+
+
+## Provedores avaliados e decisão de integração (2026-12-07)
+
+### Ignav — integrado como fonte principal
+
+A documentação oficial da Ignav descreve API REST com busca de tarifas de ida e volta, resposta com itinerários/preços/segmentos e um endpoint separado para buscar links de compra por `ignav_id`. A autenticação é feita por `X-Api-Key`, que permanece exclusivamente no backend.
+
+- API: https://ignav.com/docs
+- Autenticação: https://ignav.com/docs/authentication
+- FAQ: https://ignav.com/docs/faq
+- Preços: https://ignav.com/pricing
+
+A página de preços informa 1.000 requisições gratuitas iniciais, não recorrentes, e cobrança por chamadas bem-sucedidas após essa franquia. Portanto, não é gratuito ilimitado. A FAQ informa que resultados podem ser reutilizados por até 30 minutos e que `observed_at` preserva a hora original. O backend só publica cotação BRL com timestamp válido dentro dessa janela. Depois de selecionar a oferta, o app chama o endpoint de booking links e abre somente URLs HTTPS retornadas pelo fornecedor. Mesmo um link de voo exato não significa reserva ou emissão concluída.
+
+### Travelpayouts / Aviasales — fonte complementar em avaliação
+
+A Aviasales Data API disponibiliza dados de preços em cache, baseados em pesquisas anteriores, com retenção que varia por método. A busca live exige elegibilidade e aprovação específicas; a documentação atual informa requisitos de tráfego para algumas APIs e limites por método/IP. Não assumir que a conta de afiliado libera automaticamente todas as APIs.
+
+- Diferenças entre APIs: https://support.travelpayouts.com/hc/en-us/articles/41495156498578-Which-APIs-and-data-feeds-Travelpayouts-offers-and-how-they-differ
+- Requisitos de acesso: https://support.travelpayouts.com/hc/en-us/articles/41495290650386-How-to-get-access-to-an-API-token-approval-and-traffic-requirements
+- Limites: https://support.travelpayouts.com/hc/en-us/articles/4402565416594-API-rate-limits
+
+A integração deve permanecer separada e marcada como dado em cache, com data da observação e validade; não misturar com resultados live nem declarar preço garantido. A API de busca antiga `/v1/flight_search` foi descontinuada em 15/06/2026 segundo o artigo de erros/depreciações, portanto não deve ser usada.
+
+### fast-flights — experimental, não habilitado em produção
+
+O projeto open source consulta dados do Google Flights por mecanismos não oficiais. A estrutura interna do buscador pode mudar, pode haver bloqueios e o uso deve respeitar os termos do site e controles anti-bot. Não é uma API oficial nem garantia de uso ilimitado. Manter isolado em serviço experimental; não contornar CAPTCHA, autenticação ou bloqueios.
+
+- Projeto: https://github.com/AWeirdDev/flights
+- PyPI: https://pypi.org/project/fast-flights/
+
+### OpenFlights — referência estática
+
+Pode fornecer metadados de aeroportos, rotas e companhias para autocomplete e filtros offline. Não fornece preço atual, horários operacionais ou disponibilidade. Antes de incorporar o dataset, revisar licença, atribuição, data de atualização e qualidade dos códigos.
+
+- Dados: https://openflights.org/data.html
+
+### SerpApi e Skyscanner
+
+SerpApi pode ser avaliada como alternativa paga com franquia de teste limitada; não classificar como gratuita ilimitada. Skyscanner requer acesso de parceiro/aprovação e seus critérios podem variar. Nenhuma delas deve bloquear a arquitetura central: criar adaptadores independentes e habilitar somente após credenciais e contratos confirmados.
+
+## Estado de implementação
+
+- Ignav: adaptador backend, normalização de tarifas BRL, timestamp/validade de 30 minutos e consulta de links de compra integrados; credencial real ainda precisa ser configurada no host e validada em ambiente live.
+- Duffel: mantida como fallback opcional, dependente de token live.
+- Travelpayouts: avaliação/documentação; não habilitada na cadeia de busca atual.
+- fast-flights: experimental/documentado; não habilitado na cadeia de busca atual.
+- OpenFlights: planejado para autocomplete; não é fonte de tarifa.
+- Award: não há inventário award conectado. Tabelas de regras permanecem separadas.
