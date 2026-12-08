@@ -179,10 +179,10 @@ export async function revalidateDuffelOffer(offerId, fetchImpl = fetch, token = 
   } };
 }
 
-export async function searchDuffel(input, fetchImpl = fetch) {
+export async function searchDuffel(input, fetchImpl = fetch, token = TOKEN) {
   const invalid = validateSearch(input);
   if (invalid) return { status: 400, body: { error: invalid } };
-  if (!TOKEN) return { status: 503, body: { error: 'Serviço de tarifas temporariamente indisponível.' } };
+  if (!token) return { status: 503, body: { error: 'Serviço de tarifas temporariamente indisponível.' } };
   if (!input.destination) {
     const destinations = (process.env.EXPLORE_DESTINATIONS ||
       'GRU,REC,BSB,SSA,SCL,EZE,MVD,LIM,BOG,MIA,LIS,FOR,NAT')
@@ -192,7 +192,7 @@ export async function searchDuffel(input, fetchImpl = fetch) {
     const offers = [];
     const failures = [];
     for (const destination of destinations) {
-      const result = await searchDuffel({ ...input, destination }, fetchImpl);
+      const result = await searchDuffel({ ...input, destination }, fetchImpl, token);
       if (result.status === 200) offers.push(...result.body.offers);
       else failures.push(result.status);
     }
@@ -222,7 +222,7 @@ export async function searchDuffel(input, fetchImpl = fetch) {
     upstream = await fetchImpl(`${DUFFEL_API}?return_offers=true&supplier_timeout=15000&view=offers`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${TOKEN}`,
+        authorization: `Bearer ${token}`,
         'content-type': 'application/json',
         accept: 'application/json',
         'duffel-version': 'v2',
