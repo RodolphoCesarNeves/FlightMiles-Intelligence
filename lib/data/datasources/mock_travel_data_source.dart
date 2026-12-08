@@ -51,7 +51,9 @@ class MockTravelDataSource implements TravelDataSource {
     for (var i = 0; i < count; i++) {
       final idx = i % airlines.length;
       final airline = airlines[idx];
-      if (!s.airlines.contains('Todas') && !s.airlines.contains(airline)) {
+      if (s.airlines.isNotEmpty &&
+          !s.airlines.contains('Todas') &&
+          !s.airlines.contains(airline)) {
         continue;
       }
       final date = s.dateMode == DateMode.wholeYear
@@ -112,7 +114,7 @@ class MockTravelDataSource implements TravelDataSource {
       TravelSearch s, int start, int seed) async {
     final r = Random(seed + 91);
     final items = <FlightOffer>[];
-    final eligibleAirlines = s.airlines.contains('Todas')
+    final eligibleAirlines = s.airlines.isEmpty || s.airlines.contains('Todas')
         ? airlines
         : airlines.where(s.airlines.contains).toList();
     if (eligibleAirlines.isEmpty) return items;

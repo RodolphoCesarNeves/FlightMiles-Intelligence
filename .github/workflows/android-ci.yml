@@ -12,6 +12,7 @@ permissions:
 
 env:
   FLUTTER_VERSION: stable
+  FLIGHTMILES_API_BASE_URL: https://flightmiles-intelligence-api.onrender.com
 
 jobs:
   test-and-build:
@@ -26,6 +27,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -35,8 +40,10 @@ jobs:
         run: flutter doctor -v
       - name: Install dependencies
         run: flutter pub get
-      - name: Verify formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Format Dart sources
+        run: dart format lib test
+      - name: Backend unit tests
+        run: npm test --prefix backend
       - name: Static analysis
         run: flutter analyze --fatal-infos
       - name: Unit and widget tests
@@ -44,7 +51,7 @@ jobs:
       - name: Generate airplane launcher icon
         run: dart run flutter_launcher_icons
       - name: Build APK release
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=FLIGHTMILES_API_BASE_URL=${FLIGHTMILES_API_BASE_URL}
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:

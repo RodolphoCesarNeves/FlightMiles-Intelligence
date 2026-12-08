@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_controller.dart';
 import '../../domain/entities/travel_search.dart';
@@ -13,19 +15,25 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const airports = [
-    'JPA',
-    'REC',
-    'GRU',
-    'GIG',
-    'BSB',
-    'LIS',
-    'MAD',
-    'MIA',
-    'JFK',
-    'PTY',
-    'LHR',
-    'CDG'
+  static const airports = <({String code, String city, String region, String country})>[
+    (code: 'JPA', city: 'João Pessoa', region: 'Paraíba', country: 'Brasil'),
+    (code: 'REC', city: 'Recife', region: 'Pernambuco', country: 'Brasil'),
+    (code: 'GRU', city: 'São Paulo', region: 'São Paulo', country: 'Brasil'),
+    (code: 'CGH', city: 'São Paulo', region: 'São Paulo', country: 'Brasil'),
+    (code: 'GIG', city: 'Rio de Janeiro', region: 'Rio de Janeiro', country: 'Brasil'),
+    (code: 'SDU', city: 'Rio de Janeiro', region: 'Rio de Janeiro', country: 'Brasil'),
+    (code: 'BSB', city: 'Brasília', region: 'Distrito Federal', country: 'Brasil'),
+    (code: 'SSA', city: 'Salvador', region: 'Bahia', country: 'Brasil'),
+    (code: 'FOR', city: 'Fortaleza', region: 'Ceará', country: 'Brasil'),
+    (code: 'NAT', city: 'Natal', region: 'Rio Grande do Norte', country: 'Brasil'),
+    (code: 'MCZ', city: 'Maceió', region: 'Alagoas', country: 'Brasil'),
+    (code: 'MIA', city: 'Miami', region: 'Flórida', country: 'Estados Unidos'),
+    (code: 'JFK', city: 'Nova York', region: 'Nova York', country: 'Estados Unidos'),
+    (code: 'LIS', city: 'Lisboa', region: 'Lisboa', country: 'Portugal'),
+    (code: 'MAD', city: 'Madri', region: 'Madri', country: 'Espanha'),
+    (code: 'PTY', city: 'Cidade do Panamá', region: 'Panamá', country: 'Panamá'),
+    (code: 'LHR', city: 'Londres', region: 'Inglaterra', country: 'Reino Unido'),
+    (code: 'CDG', city: 'Paris', region: 'Île-de-France', country: 'França'),
   ];
   static const airlines = [
     'LATAM',
@@ -52,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final firstDate = DateTime(today.year, today.month, today.day);
     final d = await showDatePicker(
         context: context,
+        locale: const Locale('pt', 'BR'),
         initialDate: current.isBefore(firstDate) ? firstDate : current,
         firstDate: firstDate,
         lastDate: DateTime(today.year + 6, 12, 31));
@@ -144,6 +153,21 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 4),
               Text('Compare tarifas, milhas e oportunidades de tabela fixa.',
                   style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 8),
+              Card(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(children: [
+                        Icon(c.dataMode.startsWith('Consulta')
+                            ? Icons.cloud_done
+                            : Icons.info_outline),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text(c.dataMode,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600))),
+                      ]))),
               const SizedBox(height: 18),
               SectionCard(
                   title: 'O que você quer pesquisar?',
@@ -188,18 +212,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                           child: _airport('Origem', s.origin,
                               (v) => c.update(s.copyWith(origin: v)))),
-                      IconButton.filledTonal(
-                          tooltip: 'Inverter origem e destino',
-                          onPressed: () => c.update(s.copyWith(
-                              origin: s.destination, destination: s.origin)),
-                          icon: const Icon(Icons.swap_horiz)),
+                      if (s.destination.isNotEmpty)
+                        IconButton.filledTonal(
+                            tooltip: 'Inverter origem e destino',
+                            onPressed: () => c.update(s.copyWith(
+                                origin: s.destination, destination: s.origin)),
+                            icon: const Icon(Icons.swap_horiz)),
                       Expanded(
-                          child: _airport('Destino', s.destination,
-                              (v) => c.update(s.copyWith(destination: v))))
+                          child: _airport('Destino (opcional)', s.destination,
+                              (v) => c.update(s.copyWith(destination: v)))),
+                      if (s.destination.isNotEmpty)
+                        IconButton(
+                            tooltip: 'Limpar destino e explorar',
+                            onPressed: () => c.update(s.copyWith(destination: '')),
+                            icon: const Icon(Icons.clear))
                     ]),
                     const SizedBox(height: 8),
                     Text(
-                        'Sugestões: JPA João Pessoa · REC Recife · GRU São Paulo · LIS Lisboa · MAD Madrid',
+                        s.destination.isEmpty
+                            ? 'Deixe o destino vazio para explorar vários destinos e encontrar as menores tarifas reais a partir da origem.'
+                            : 'Sugestões: JPA João Pessoa · REC Recife · GRU São Paulo · LIS Lisboa · MAD Madrid',
                         style: Theme.of(context).textTheme.bodySmall)
                   ])),
               const SizedBox(height: 12),
@@ -263,36 +295,31 @@ class _HomeScreenState extends State<HomeScreen> {
                           const Padding(
                               padding: EdgeInsets.only(top: 8),
                               child: Text(
-                                  'O motor retorna as 30 menores tarifas simuladas para o ano selecionado.',
+                                  'Busca anual depende do provedor conectado; somente ofertas reais retornadas serão exibidas.',
                                   style: TextStyle(fontSize: 12)))
                       ])),
               const SizedBox(height: 12),
               SectionCard(
                   title: 'Companhias aéreas',
                   trailing: TextButton(
-                      onPressed: () =>
-                          c.update(s.copyWith(airlines: ['Todas'])),
-                      child: const Text('Todas')),
+                      onPressed: () => c.update(s.copyWith(airlines: s.airlines.length == airlines.length ? <String>[] : List<String>.from(airlines))),
+                      child: Text(s.airlines.length == airlines.length ? 'Limpar seleção' : 'Selecionar todas')),
                   child: Wrap(
                       spacing: 7,
                       runSpacing: 4,
                       children: airlines.map((a) {
-                        final selected = s.airlines.contains('Todas') ||
-                            s.airlines.contains(a);
+                        final selected = s.airlines.contains(a);
                         return FilterChip(
                             label: Text(a),
                             selected: selected,
                             onSelected: (v) {
-                              final next = s.airlines.contains('Todas')
-                                  ? <String>[]
-                                  : List<String>.from(s.airlines);
+                              final next = List<String>.from(s.airlines);
                               if (v) {
                                 next.add(a);
                               } else {
                                 next.remove(a);
                               }
-                              c.update(s.copyWith(
-                                  airlines: next.isEmpty ? ['Todas'] : next));
+                              c.update(s.copyWith(airlines: next));
                             });
                       }).toList())),
               const SizedBox(height: 12),
@@ -306,17 +333,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         onChanged: (v) => c.update(s.copyWith(hasMiles: v))),
                     if (s.hasMiles) ...[
                       TextFormField(
-                          initialValue: s.milesBalance == 0
-                              ? ''
-                              : s.milesBalance.toString(),
+                          initialValue: s.milesBalance == 0 ? '' : NumberFormat.decimalPattern('pt_BR').format(s.milesBalance),
                           keyboardType: TextInputType.number,
+                          inputFormatters: [ThousandsSeparatorInputFormatter()],
                           decoration: const InputDecoration(
                               labelText: 'Saldo disponível em pontos/milhas',
-                              hintText: 'Ex.: 45000',
+                              hintText: 'Ex.: 80.000',
                               prefixIcon: Icon(Icons.stars)),
                           onChanged: (v) => c.update(s.copyWith(
-                              milesBalance:
-                                  int.tryParse(v.replaceAll('.', '')) ?? 0))),
+                              milesBalance: int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0))),
                       const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
                           initialValue: s.program,
@@ -353,7 +378,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                    'Saldo após bônus: ${((s.milesBalance * (100 + s.transferBonus)) / 100).floor()} pontos/milhas',
+                                    'Saldo após bônus: ${NumberFormat.decimalPattern('pt_BR').format(((s.milesBalance * (100 + s.transferBonus)) / 100).floor())} pontos/milhas',
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall))),
@@ -407,32 +432,60 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _airport(String label, String value, ValueChanged<String> change) =>
-      Autocomplete<String>(
-          initialValue: TextEditingValue(text: value),
-          optionsBuilder: (text) => airports
-              .where((a) => a.toLowerCase().contains(text.text.toLowerCase())),
-          onSelected: change,
-          fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
-              TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  onSubmitted: (_) => onSubmitted(),
-                  decoration: InputDecoration(
-                      labelText: label,
-                      hintText: 'Código IATA',
-                      suffixIcon: const Icon(Icons.search))),
-          optionsViewBuilder: (context, onSelected, options) => Align(
-              alignment: Alignment.topLeft,
-              child: Material(
-                  elevation: 4,
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 220),
-                      child: ListView(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          children: options
-                              .map((option) => ListTile(title: Text(option), onTap: () => onSelected(option)))
-                              .toList())))));
+      Autocomplete<({String code, String city, String region, String country})>(
+        key: ValueKey('$label-$value'),
+        initialValue: TextEditingValue(
+          text: value.isEmpty
+              ? ''
+              : (() {
+                  final a = airports.firstWhere((a) => a.code == value,
+                      orElse: () => airports.first);
+                  return '${a.city} – ${a.region} (${a.code})';
+                })(),
+        ),
+        displayStringForOption: (a) => '${a.city} – ${a.region} (${a.code})',
+        optionsBuilder: (text) {
+          final query = text.text.trim().toLowerCase();
+          if (query.isEmpty) return const Iterable.empty();
+          return airports.where((a) =>
+              a.code.toLowerCase().contains(query) ||
+              a.city.toLowerCase().contains(query) ||
+              a.region.toLowerCase().contains(query) ||
+              a.country.toLowerCase().contains(query));
+        },
+        onSelected: (a) => change(a.code),
+        fieldViewBuilder: (context, controller, focusNode, onSubmitted) {
+          return TextField(
+            controller: controller,
+            focusNode: focusNode,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: label,
+              hintText: 'Cidade, estado ou código do aeroporto',
+              suffixIcon: const Icon(Icons.search),
+            ),
+          );
+        },
+        optionsViewBuilder: (context, onSelected, options) => Align(
+          alignment: Alignment.topLeft,
+          child: Material(
+            elevation: 4,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 260),
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: options.map((a) => ListTile(
+                  title: Text(a.city),
+                  subtitle: Text('${a.region} • ${a.country} • ${a.code}'),
+                  onTap: () => onSelected(a),
+                )).toList(),
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _counter(String label, int value, ValueChanged<int> onChanged,
           {int min = 0}) =>
       Row(children: [
@@ -445,4 +498,24 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: value < 9 ? () => onChanged(value + 1) : null,
             icon: const Icon(Icons.add_circle_outline))
       ]);
+}
+
+class ThousandsSeparatorInputFormatter extends TextInputFormatter {
+  static final _formatter = NumberFormat.decimalPattern('pt_BR');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return const TextEditingValue(text: '');
+    }
+    final formatted = _formatter.format(int.parse(digits));
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
 }

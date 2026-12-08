@@ -28,16 +28,18 @@ class _ResultsScreenState extends State<ResultsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Text(
-                  '${s.origin} → ${s.destination}  ·  ${s.payingPassengers} passageiros  ·  ${s.dateMode.name == 'wholeYear' ? s.year : s.departure}',
+                  '${s.origin} → ${s.destination.isEmpty ? 'Vários destinos' : s.destination}  ·  ${s.payingPassengers} passageiros  ·  ${s.dateMode.name == 'wholeYear' ? s.year : s.departure}',
                   style: Theme.of(context).textTheme.titleSmall)),
           SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
                 _tab('Dinheiro', 0),
-                _tab('Milhas', 1),
-                _tab('Dinheiro + milhas', 2),
-                _tab('Tabela fixa', 3)
+                if (offers.any((o) => !o.isLive)) ...[
+                  _tab('Milhas (simulação)', 1),
+                  _tab('Dinheiro + milhas', 2),
+                  _tab('Tabela fixa (referência)', 3),
+                ]
               ])),
           const SizedBox(height: 8),
           Expanded(
@@ -70,6 +72,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
   }
 
   int _price(FlightOffer offer) {
+    final passengers = context.read<AppController>().search.payingPassengers;
     final scenario = _scenario(offer);
     switch (tab) {
       case 1:
@@ -81,7 +84,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             ? 0x7fffffffffffffff
             : scenario.fixedMilesTotal;
       default:
-        return scenario.cashTotal;
+        return offer.cashTotalCents(passengers);
     }
   }
 
@@ -131,6 +134,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                       fontWeight: FontWeight.bold)),
                               Text(
                                   '${o.flightNumber} · ${o.stops == 0 ? 'Direto' : '${o.stops} escala(s)'}',
+                                  style: Theme.of(context).textTheme.bodySmall),
+                              Text(
+                                  o.isLive
+                                      ? 'Fonte: ${o.source} · Cotação real'
+                                      : 'Demonstração: preço fictício',
                                   style: Theme.of(context).textTheme.bodySmall)
                             ])),
                         if (rank <= 3) Chip(label: Text('#$rank'))
@@ -172,7 +180,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                           ?.copyWith(
                                               fontWeight: FontWeight.bold)),
                                   Text(
-                                      '${brl(o.cashPerPerson)} por pessoa + taxas',
+                                      o.taxesIncludedInTotal
+                                          ? 'Média por passageiro · taxas incluídas no total'
+                                          : '${brl(o.cashPerPerson)} por pessoa + taxas',
                                       style:
                                           Theme.of(context).textTheme.bodySmall)
                                 ])),

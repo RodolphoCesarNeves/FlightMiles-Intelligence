@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: flightmiles-intelligence-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: IGNAV_API_KEY
+        sync: false
+      - key: EXPLORE_DESTINATIONS
+        value: GRU,REC,BSB,SSA,SCL,EZE,MVD,LIM,BOG,MIA,LIS,FOR,NAT

@@ -1,7 +1,7 @@
 name: flightmiles_intelligence
-description: Busca, comparação e otimização de viagens com dinheiro, milhas e tabelas fixas.
+description: Busca e comparação de tarifas aéreas reais, milhas e tabelas fixas.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+5
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
@@ -16,6 +16,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   material_ui: ^1.12.0
+  cupertino_ui: ^1.1.7
 dev_dependencies:
   flutter_test:
     sdk: flutter

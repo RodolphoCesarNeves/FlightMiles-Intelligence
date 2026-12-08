@@ -16,6 +16,7 @@ class OfferDetailScreen extends StatelessWidget {
     final s = context.watch<AppController>().search;
     final pax = s.payingPassengers;
     final cash = offer.cashTotal(pax);
+    final exactCash = offer.cashTotalCents(pax) / 100;
     final calc = MilesCalculator.calculate(
         cashTotal: cash,
         milesPerPerson: offer.milesPerPerson,
@@ -59,11 +60,15 @@ class OfferDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _section(context, 'Comparativo de pagamento', [
             _line('Dinheiro · por pessoa',
-                brl(offer.cashPerPerson + offer.taxesPerPerson)),
-            _line('Dinheiro · total do grupo', brl(cash)),
+                brlDecimal((offer.exactCashPerPersonCents + offer.exactTaxesPerPersonCents) / 100)),
+            _line('Dinheiro · total do grupo', brlDecimal(exactCash)),
             _line(
                 'Milhas · total estimado', '${miles(calc.milesTotal)} milhas'),
-            _line('Taxas em dinheiro', brl(offer.taxesPerPerson * pax)),
+            _line(
+                'Taxas',
+                offer.taxesIncludedInTotal
+                    ? 'Incluídas no total; não discriminadas'
+                    : brlDecimal(offer.exactTaxesPerPersonCents * pax / 100)),
             _line(
                 'Custo efetivo por milheiro',
                 calc.effectiveCostPerThousand == null
@@ -105,18 +110,69 @@ class OfferDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _section(context, 'Transparência da oferta', [
             Text(
-                'Origem dos dados: ${offer.source}. Esta oferta é uma simulação local e não representa disponibilidade, preço ou inventário confirmado pela companhia.',
+                offer.isLive
+                    ? 'Fonte: ${offer.source}. Cotação recebida de uma integração identificada como dados reais. O preço e a disponibilidade ainda precisam ser revalidados no fornecedor antes da compra.'
+                    : 'Fonte: ${offer.source}. Esta oferta é uma simulação local e não representa disponibilidade, preço ou inventário confirmado pela companhia.',
                 style: Theme.of(context).textTheme.bodySmall),
+            if (offer.isLive)
+              Text(offer.evidenceType == 'LIVE_BOOKABLE'
+                  ? 'Evidência: fornecedor disponibilizou um canal de compra.'
+                  : 'Evidência: cotação descoberta; compra e disponibilidade exigem confirmação no site da companhia.',
+                  style: Theme.of(context).textTheme.bodySmall),
+            if (offer.isLive && offer.fetchedAt != null) ...[
+              const SizedBox(height: 8),
+              Text('Consultado em: ${offer.fetchedAt!.toLocal()}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+            if (offer.isLive && offer.expiresAt != null) ...[
+              const SizedBox(height: 8),
+              Text('Validade informada: ${offer.expiresAt!.toLocal()}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
             const SizedBox(height: 8),
             Text(
-                'Acesse o buscador da companhia ou agregador para validar preço, bagagem, regras tarifárias e disponibilidade.',
+                offer.isLive
+                    ? 'Confirme o valor final, impostos, bagagem e regras tarifárias no fornecedor. Uma cotação não garante emissão.'
+                    : 'Use o endereço apenas para consultar opções externas; valide preço, bagagem, regras tarifárias e disponibilidade.',
                 style: Theme.of(context).textTheme.bodySmall)
           ]),
           const SizedBox(height: 16),
-          FilledButton.icon(
-              onPressed: () => _open(context),
+          if (offer.isLive && !offer.id.startsWith('ignav_'))
+            FilledButton.icon(
+              onPressed: offer.isExpired ? null : () async {
+                try {
+                  final result = await context.read<AppController>().revalidateOffer(offer.id);
+                  if (!context.mounted) return;
+                  final amount = result['totalAmountBrl'];
+                  final expiry = result['expiresAt'];
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    duration: const Duration(seconds: 8),
+                    content: Text('Preço reconsultado: ${brlDecimal((amount as num).toDouble())}. Validade informada: ${expiry ?? 'não informada'}. Confirme novamente antes da emissão.'),
+                  ));
+                } catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(error.toString().replaceFirst('Bad state: ', '')),
+                  ));
+                }
+              },
+              icon: const Icon(Icons.refresh),
+              label: Text(offer.isExpired
+                  ? 'Cotação expirada — pesquise novamente'
+                  : 'Revalidar preço no fornecedor'),
+            ),
+          if (offer.isLive && offer.id.startsWith('ignav_'))
+            FilledButton.icon(
+              onPressed: offer.isExpired ? null : () => _showBookingLinks(context),
+              icon: const Icon(Icons.shopping_cart_outlined),
+              label: const Text('Consultar canais de compra'),
+            ),
+          if (offer.bookingUrl.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: offer.isExpired ? null : () => _open(context),
               icon: const Icon(Icons.open_in_new),
-              label: const Text('Consultar opções de compra'))
+              label: const Text('Abrir canal de compra'),
+            )
         ]));
   }
 
@@ -139,6 +195,63 @@ class OfferDetailScreen extends StatelessWidget {
         Expanded(child: Text(label)),
         Text(value, style: const TextStyle(fontWeight: FontWeight.w600))
       ]));
+  Future<void> _showBookingLinks(BuildContext context) async {
+    try {
+      final result = await context.read<AppController>().getBookingLinks(offer.id);
+      if (!context.mounted) return;
+      final links = (result['links'] as List? ?? [])
+          .whereType<Map>()
+          .toList();
+      if (links.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('A Ignav não retornou um canal de compra para este itinerário.'),
+        ));
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Canais de compra encontrados'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: links.map((link) {
+                final provider = link['provider']?.toString() ?? 'Vendedor';
+                final specificity = link['specificity'] == 'exact_flight'
+                    ? 'Voo selecionado'
+                    : 'Resultados de pesquisa';
+                return ListTile(
+                  title: Text(provider),
+                  subtitle: Text(specificity),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () async {
+                    final uri = Uri.tryParse(link['url']?.toString() ?? '');
+                    if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                    if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Fechar'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Bad state: ', '')),
+      ));
+    }
+  }
+
   Future<void> _open(BuildContext context) async {
     final uri = Uri.parse(offer.bookingUrl);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
