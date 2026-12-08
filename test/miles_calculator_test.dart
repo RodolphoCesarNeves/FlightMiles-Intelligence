@@ -109,4 +109,41 @@ void main() {
 
     expect(scenario.effectiveCostPerThousand, isNull);
   });
+
+  test('não aplica abatimento acima da tarifa e preserva impostos', () {
+    final scenario = MilesCalculator.calculate(
+      cashTotal: 1000,
+      milesPerPerson: 10000,
+      fixedMilesPerPerson: 0,
+      passengers: 1,
+      balance: 10000,
+      taxesTotal: 250,
+      centsPerMile: 100,
+    );
+
+    expect(scenario.cashPlusMilesCash, 250);
+    expect(scenario.milesUsed, 10000);
+    expect(scenario.balanceAfter, 0);
+  });
+
+  test('bônus fracionário é arredondado para baixo em pontos inteiros', () {
+    expect(MilesCalculator.applyTransferBonus(101, 25), 126);
+  });
+
+  test('rejeita custo por milha não finito ou negativo', () {
+    for (final value in [-0.1, double.nan, double.infinity]) {
+      expect(
+        () => MilesCalculator.calculate(
+          cashTotal: 1000,
+          milesPerPerson: 10000,
+          fixedMilesPerPerson: 0,
+          passengers: 1,
+          balance: 10000,
+          taxesTotal: 100,
+          centsPerMile: value,
+        ),
+        throwsArgumentError,
+      );
+    }
+  });
 }
