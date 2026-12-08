@@ -12,6 +12,7 @@ permissions:
 
 env:
   FLUTTER_VERSION: stable
+  FLIGHTMILES_API_BASE_URL: https://flightmiles-intelligence-api.onrender.com
 
 jobs:
   test-and-build:
@@ -50,7 +51,7 @@ jobs:
       - name: Generate airplane launcher icon
         run: dart run flutter_launcher_icons
       - name: Build APK release
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=FLIGHTMILES_API_BASE_URL=${FLIGHTMILES_API_BASE_URL}
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
