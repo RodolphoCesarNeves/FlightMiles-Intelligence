@@ -9,6 +9,16 @@ const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 30;
 const clients = new Map();
 
+function isRateLimited(req) {
+  const ip = req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const recent = (clients.get(ip) || []).filter(time => now - time < WINDOW_MS);
+  if (recent.length >= MAX_REQUESTS) return true;
+  recent.push(now);
+  clients.set(ip, recent);
+  return false;
+}
+
 function json(res, status, body) {
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -256,7 +266,7 @@ const server = http.createServer(async (req, res) => {
   }
   const revalidateMatch = url.pathname.match(/^\/v1\/offers\/(off_[A-Za-z0-9]+)\/revalidate$/);
   const bookingMatch = url.pathname.match(/^\/v1\/offers\/ignav_([A-Za-z0-9_-]{12,100})\/booking-links$/);
-  if (req.method === 'POST' && bookingMatch) {
+  if (req.method === 'POST' && (bookingMatch || revalidateMatch) && isRateLimited(req)) {\n    return json(res, 429, { error: 'Muitas consultas. Aguarde um minuto.' });\n  }\n  if (req.method === 'POST' && bookingMatch) {
     const result = await getIgnavBookingLinks(bookingMatch[1]);
     return json(res, result.status, result.body);
   }
@@ -271,12 +281,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.endsWith('/packages')) {
     return json(res, 501, { error: 'Pesquisa de pacotes depende de integração específica de hospedagem.' });
   }
-  const ip = req.socket.remoteAddress || 'unknown';
-  const now = Date.now();
-  const recent = (clients.get(ip) || []).filter(time => now - time < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS) return json(res, 429, { error: 'Muitas consultas. Aguarde um minuto.' });
-  recent.push(now);
-  clients.set(ip, recent);
+  if (isRateLimited(req)) return json(res, 429, { error: 'Muitas consultas. Aguarde um minuto.' });
   try {
     const input = await readBody(req);
     // Ignav is the preferred provider when configured. Duffel remains an optional fallback.
