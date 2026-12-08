@@ -72,6 +72,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
   }
 
   int _price(FlightOffer offer) {
+    final passengers = context.read<AppController>().search.payingPassengers;
     final scenario = _scenario(offer);
     switch (tab) {
       case 1:
