@@ -266,7 +266,10 @@ const server = http.createServer(async (req, res) => {
   }
   const revalidateMatch = url.pathname.match(/^\/v1\/offers\/(off_[A-Za-z0-9]+)\/revalidate$/);
   const bookingMatch = url.pathname.match(/^\/v1\/offers\/ignav_([A-Za-z0-9_-]{12,100})\/booking-links$/);
-  if (req.method === 'POST' && (bookingMatch || revalidateMatch) && isRateLimited(req)) {\n    return json(res, 429, { error: 'Muitas consultas. Aguarde um minuto.' });\n  }\n  if (req.method === 'POST' && bookingMatch) {
+  if (req.method === 'POST' && (bookingMatch || revalidateMatch) && isRateLimited(req)) {
+    return json(res, 429, { error: 'Muitas consultas. Aguarde um minuto.' });
+  }
+  if (req.method === 'POST' && bookingMatch) {
     const result = await getIgnavBookingLinks(bookingMatch[1]);
     return json(res, result.status, result.body);
   }
