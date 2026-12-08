@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart' hide GlobalCupertinoLocalizations;
 import 'package:provider/provider.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations;
 import 'core/app_controller.dart';
 import 'presentation/screens/home_screen.dart';
 
