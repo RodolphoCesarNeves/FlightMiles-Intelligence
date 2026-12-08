@@ -109,8 +109,6 @@ void main() {
 
     expect(scenario.effectiveCostPerThousand, isNull);
   });
-}
-
 
   test('não aplica abatimento acima da tarifa e preserva impostos', () {
     final scenario = MilesCalculator.calculate(
@@ -148,3 +146,4 @@ void main() {
       );
     }
   });
+}
