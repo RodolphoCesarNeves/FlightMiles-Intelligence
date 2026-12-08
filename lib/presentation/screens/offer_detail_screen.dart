@@ -137,7 +137,7 @@ class OfferDetailScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall)
           ]),
           const SizedBox(height: 16),
-          if (offer.isLive)
+          if (offer.isLive && !offer.id.startsWith('ignav_'))
             FilledButton.icon(
               onPressed: offer.isExpired ? null : () async {
                 try {
@@ -160,6 +160,12 @@ class OfferDetailScreen extends StatelessWidget {
               label: Text(offer.isExpired
                   ? 'Cotação expirada — pesquise novamente'
                   : 'Revalidar preço no fornecedor'),
+            ),
+          if (offer.isLive && offer.id.startsWith('ignav_'))
+            FilledButton.icon(
+              onPressed: offer.isExpired ? null : () => _showBookingLinks(context),
+              icon: const Icon(Icons.shopping_cart_outlined),
+              label: const Text('Consultar canais de compra'),
             ),
           if (offer.bookingUrl.isNotEmpty)
             OutlinedButton.icon(
@@ -189,6 +195,63 @@ class OfferDetailScreen extends StatelessWidget {
         Expanded(child: Text(label)),
         Text(value, style: const TextStyle(fontWeight: FontWeight.w600))
       ]));
+  Future<void> _showBookingLinks(BuildContext context) async {
+    try {
+      final result = await context.read<AppController>().getBookingLinks(offer.id);
+      if (!context.mounted) return;
+      final links = (result['links'] as List? ?? [])
+          .whereType<Map>()
+          .toList();
+      if (links.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('A Ignav não retornou um canal de compra para este itinerário.'),
+        ));
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Canais de compra encontrados'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: links.map((link) {
+                final provider = link['provider']?.toString() ?? 'Vendedor';
+                final specificity = link['specificity'] == 'exact_flight'
+                    ? 'Voo selecionado'
+                    : 'Resultados de pesquisa';
+                return ListTile(
+                  title: Text(provider),
+                  subtitle: Text(specificity),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () async {
+                    final uri = Uri.tryParse(link['url']?.toString() ?? '');
+                    if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                    if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Fechar'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.toString().replaceFirst('Bad state: ', '')),
+      ));
+    }
+  }
+
   Future<void> _open(BuildContext context) async {
     final uri = Uri.parse(offer.bookingUrl);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
